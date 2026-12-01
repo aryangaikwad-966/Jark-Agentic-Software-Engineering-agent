@@ -6,6 +6,7 @@ import { Investigate } from '../features/investigate/Investigate'
 import { Landing } from '../features/landing/Landing'
 import { Overview } from '../features/overview/Overview'
 import { Plans } from '../features/plans/Plans'
+import { Execution } from '../features/execution/Execution'
 import { UnavailablePanel } from '../design/UnavailablePanel'
 import type { Page, RepositoryStatus } from '../lib/types'
 import { AppLayout } from './AppLayout'
@@ -30,8 +31,8 @@ export function App() {
     if (page === 'investigate') return <Investigate repositoryId={repositoryId} />
     if (page === 'findings') return <Findings repositoryId={repositoryId} />
     if (page === 'plans') return <Plans repositoryId={repositoryId} />
-    const details: Record<Exclude<Page, 'landing' | 'connect' | 'analysis' | 'overview' | 'investigate' | 'findings' | 'plans'>, [string, string]> = {
-      execution: ['Execution', 'Live remediation execution, diffs, and rollback streams require their API and SSE contracts.'],
+    if (page === 'execution') return <Execution repositoryId={repositoryId} />
+    const details: Record<Exclude<Page, 'landing' | 'connect' | 'analysis' | 'overview' | 'investigate' | 'findings' | 'plans' | 'execution'>, [string, string]> = {
       verification: ['Verification', 'Verified is reserved for API-backed build, test, static-analysis, and scope evidence.'],
       reports: ['Reports', 'Engineering reports will appear when report retrieval is available to the browser.'],
       history: ['History', 'Previous sessions will be shown when a history API is available.'],

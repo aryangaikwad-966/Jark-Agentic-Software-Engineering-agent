@@ -101,3 +101,15 @@ export interface EngineeringPlan {
   scopeBoundaries?: string
   status: string
 }
+
+export interface Remediation {
+  id: number
+  planId: number
+  strategy: string
+  status: string
+  diff?: string
+  modifiedFiles?: string
+  withinScope: boolean
+  errorMessage?: string
+  rollbackInfo?: string
+}

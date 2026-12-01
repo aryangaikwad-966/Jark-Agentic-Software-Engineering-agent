@@ -1,4 +1,4 @@
-import type { AgentTrace, ApiEnvelope, ApiFinding, EngineeringPlan, RepositoryStatus } from './types'
+import type { AgentTrace, ApiEnvelope, ApiFinding, EngineeringPlan, Remediation, RepositoryStatus } from './types'
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
 
@@ -54,6 +54,11 @@ export const planApi = {
 export const approvalApi = {
   approve: (planId: number, token: string) => request<void>(`/api/v1/approvals/approve?planId=${planId}`, { method: 'POST' }, token),
   reject: (planId: number, token: string) => request<void>(`/api/v1/approvals/reject?planId=${planId}`, { method: 'POST' }, token),
+}
+
+export const remediationApi = {
+  list: (repositoryId: number, planId: number, token: string) => request<Remediation[]>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations`, {}, token),
+  start: (repositoryId: number, planId: number, token: string) => request<Remediation>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations`, { method: 'POST' }, token),
 }
 
 /**
