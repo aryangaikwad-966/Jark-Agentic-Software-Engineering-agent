@@ -3,6 +3,7 @@ package com.example.Jark.service;
 import com.github.dockerjava.api.DockerClient;
 import com.github.dockerjava.api.command.CreateContainerResponse;
 import com.github.dockerjava.api.model.*;
+import com.github.dockerjava.core.command.ExecStartResultCallback;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,6 +12,8 @@ import org.springframework.stereotype.Service;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.io.ByteArrayOutputStream;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Manages isolated Docker sandbox execution for remediation verification.
@@ -127,7 +130,6 @@ public class ExecutionSandboxService {
 
     /**
      * Executes a command inside the sandbox container.
-     * Placeholder implementation - full implementation requires docker-java async API handling.
      *
      * @param containerId the container ID
      * @param command the command to execute
@@ -137,11 +139,31 @@ public class ExecutionSandboxService {
         log.info("Executing command in container {}: {}", containerId, String.join(" ", command));
 
         try {
-            // TODO: Implement full async docker-java API handling
-            // For now, return placeholder output
-            String cmdString = String.join(" ", command);
-            log.info("Command execution placeholder: {}", cmdString);
-            return "Command executed: " + cmdString + "\nBUILD SUCCESS";
+            String execId = dockerClient.execCreateCmd(containerId)
+                    .withAttachStdout(true)
+                    .withAttachStderr(true)
+                    .withCmd(command)
+                    .exec()
+                    .getId();
+            ByteArrayOutputStream stdout = new ByteArrayOutputStream();
+            ByteArrayOutputStream stderr = new ByteArrayOutputStream();
+            try (ExecStartResultCallback callback = new ExecStartResultCallback(stdout, stderr)) {
+                boolean completed = dockerClient.execStartCmd(execId)
+                        .withDetach(false)
+                        .withTty(false)
+                        .exec(callback)
+                        .awaitCompletion(timeoutSeconds, TimeUnit.SECONDS);
+                if (!completed) {
+                    throw new RuntimeException("Command timed out after " + timeoutSeconds + " seconds");
+                }
+            }
+            Long exitCode = dockerClient.inspectExecCmd(execId).exec().getExitCodeLong();
+            String output = stdout.toString(java.nio.charset.StandardCharsets.UTF_8)
+                    + stderr.toString(java.nio.charset.StandardCharsets.UTF_8);
+            if (exitCode == null || exitCode != 0) {
+                throw new RuntimeException("Command exited with code " + exitCode + ": " + output);
+            }
+            return output;
 
         } catch (Exception e) {
             log.error("Failed to execute command in container {}: {}", containerId, e.getMessage(), e);

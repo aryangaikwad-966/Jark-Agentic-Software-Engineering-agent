@@ -1,0 +1,103 @@
+import type { AgentTrace, ApiEnvelope, ApiFinding, EngineeringPlan, EngineeringReport, InvestigationSummary, Remediation, RepositoryStatus, VerificationResult } from './types'
+
+const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
+
+async function request<T>(path: string, init: RequestInit = {}, token?: string): Promise<T> {
+  const response = await fetch(`${baseUrl}${path}`, {
+    ...init,
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...init.headers,
+    },
+  })
+  const body = (await response.json()) as ApiEnvelope<T>
+  if (!response.ok || !body.success || body.data === undefined) {
+    throw new Error(body.message ?? 'The request could not be completed.')
+  }
+  return body.data
+}
+
+export const repositoryApi = {
+  register: (url: string, branch: string, token: string) =>
+    request<{ id: number }>('/api/v1/repositories', {
+      method: 'POST',
+      body: JSON.stringify({ url, branch }),
+    }, token),
+  status: (id: number, token: string) => request<RepositoryStatus>(`/api/v1/repositories/${id}/status`, {}, token),
+}
+
+export const authApi = {
+  login: (username: string, password: string) => request<{ accessToken: string; userId: number; username: string }>('/api/v1/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  }),
+}
+
+export const investigationApi = {
+  start: (repositoryId: number, prompt: string, token: string) => request<void>(`/api/v1/repositories/${repositoryId}/investigations`, {
+    method: 'POST',
+    body: JSON.stringify({ request: prompt }),
+  }, token),
+  list: (repositoryId: number, token: string) => request<InvestigationSummary[]>(`/api/v1/repositories/${repositoryId}/investigations`, {}, token),
+}
+
+export const findingApi = {
+  list: (repositoryId: number, token: string) => request<ApiFinding[]>(`/api/v1/repositories/${repositoryId}/findings`, {}, token),
+}
+
+export const planApi = {
+  list: (repositoryId: number, token: string) => request<EngineeringPlan[]>(`/api/v1/repositories/${repositoryId}/plans`, {}, token),
+  generate: (repositoryId: number, findingId: number, token: string) => request<EngineeringPlan>(`/api/v1/repositories/${repositoryId}/plans/findings/${findingId}`, { method: 'POST' }, token),
+}
+
+export const approvalApi = {
+  approve: (planId: number, token: string) => request<void>(`/api/v1/approvals/approve?planId=${planId}`, { method: 'POST' }, token),
+  reject: (planId: number, token: string) => request<void>(`/api/v1/approvals/reject?planId=${planId}`, { method: 'POST' }, token),
+}
+
+export const remediationApi = {
+  list: (repositoryId: number, planId: number, token: string) => request<Remediation[]>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations`, {}, token),
+  start: (repositoryId: number, planId: number, token: string) => request<Remediation>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations`, { method: 'POST' }, token),
+  verification: (repositoryId: number, planId: number, remediationId: number, token: string) => request<VerificationResult>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations/${remediationId}/verification`, {}, token),
+  rollback: (repositoryId: number, planId: number, remediationId: number, token: string) => request<Remediation>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations/${remediationId}/rollback`, { method: 'POST' }, token),
+}
+
+export const reportApi = {
+  get: (repositoryId: number, investigationId: number, token: string) => request<EngineeringReport>(`/api/v1/repositories/${repositoryId}/investigations/${investigationId}/report`, {}, token),
+}
+
+/**
+ * Fetch-based SSE accepts the bearer header that EventSource cannot send.
+ * It returns an abort function and never places JWTs in a URL.
+ */
+export function subscribeToInvestigationEvents(repositoryId: number, token: string, onTrace: (trace: AgentTrace) => void, onStatus: (status: string) => void, onError: (message: string) => void) {
+  const controller = new AbortController()
+  void (async () => {
+    try {
+      const response = await fetch(`${baseUrl}/api/v1/repositories/${repositoryId}/investigations/events`, { headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' }, signal: controller.signal })
+      if (!response.ok || !response.body) throw new Error('Unable to connect to investigation events.')
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let pending = ''
+      while (!controller.signal.aborted) {
+        const chunk = await reader.read()
+        if (chunk.done) break
+        pending += decoder.decode(chunk.value, { stream: true })
+        const events = pending.split('\n\n')
+        pending = events.pop() ?? ''
+        for (const event of events) {
+          const name = event.match(/^event: ?(.+)$/m)?.[1]
+          const rawData = event.match(/^data: ?(.+)$/m)?.[1]
+          if (!name || !rawData) continue
+          if (name === 'trace') onTrace(JSON.parse(rawData) as AgentTrace)
+          if (name === 'status') onStatus((JSON.parse(rawData) as { status: string }).status)
+        }
+      }
+    } catch (reason) {
+      if (!controller.signal.aborted) onError(reason instanceof Error ? reason.message : 'Investigation stream disconnected.')
+    }
+  })()
+  return () => controller.abort()
+}

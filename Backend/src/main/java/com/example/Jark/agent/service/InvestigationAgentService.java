@@ -3,6 +3,8 @@ package com.example.Jark.agent.service;
 import java.time.LocalDateTime;
 import java.util.Map;
 
+import com.fasterxml.jackson.databind.JsonNode;
+
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,8 @@ import com.example.Jark.evidence.model.EvidenceItem;
 import com.example.Jark.evidence.model.LineRange;
 import com.example.Jark.evidence.model.StructuredFinding;
 import com.example.Jark.evidence.service.EvidenceEngine;
+import com.example.Jark.dto.investigation.AgentTraceResponse;
+import com.example.Jark.service.InvestigationEventService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -49,6 +53,7 @@ public class InvestigationAgentService {
     private final EvidenceEngine evidenceEngine;
     private final ObjectMapper objectMapper;
     private final com.example.Jark.service.MetricsService metricsService;
+    private final InvestigationEventService investigationEventService;
 
     /**
      * Orchestrates the complete investigation workflow.
@@ -66,6 +71,7 @@ public class InvestigationAgentService {
         // Step 2: Reject OUT_OF_SCOPE requests immediately
         if (classification == RequestClassification.OUT_OF_SCOPE) {
             Investigation investigation = createInvestigation(repositoryId, userRequest, "REJECTED_OUT_OF_SCOPE");
+            investigationEventService.publishStatus(repositoryId, investigation.getId(), investigation.getStatus());
             persistTrace(investigation, "CLASSIFICATION", "Request rejected as out of scope", 
                     Map.of("request", userRequest), Map.of("classification", classification.toString()));
             return investigation;
@@ -73,6 +79,7 @@ public class InvestigationAgentService {
         
         // Step 3: Create investigation record
         Investigation investigation = createInvestigation(repositoryId, userRequest, "IN_PROGRESS");
+        investigationEventService.publishStatus(repositoryId, investigation.getId(), investigation.getStatus());
         persistTrace(investigation, "CLASSIFICATION", "Request classified", 
                     Map.of("request", userRequest), Map.of("classification", classification.toString()));
         
@@ -96,6 +103,7 @@ public class InvestigationAgentService {
         }
         
         investigationRepository.save(investigation);
+        investigationEventService.publishStatus(repositoryId, investigation.getId(), investigation.getStatus());
         log.info("Investigation {} completed with status: {}", investigation.getId(), investigation.getStatus());
 
         long duration = System.currentTimeMillis() - startTime;
@@ -127,7 +135,7 @@ public class InvestigationAgentService {
             // Handle different decision actions
             switch (currentDecision.action()) {
                 case CALL_TOOL:
-                    String toolResult = executeTool(currentDecision);
+                    String toolResult = executeTool(investigation.getRepository().getId(), currentDecision);
                     persistTrace(investigation, "TOOL_CALL", "Tool execution", 
                             Map.of("tool", currentDecision.toolName(), "params", currentDecision.toolParameters()),
                             Map.of("result", toolResult));
@@ -257,21 +265,47 @@ public class InvestigationAgentService {
      * Executes a tool call based on the agent's decision.
      * Simplified version for initial implementation.
      */
-    private String executeTool(InvestigationDecision decision) {
+    private String executeTool(Long repositoryId, InvestigationDecision decision) {
         long startTime = System.currentTimeMillis();
         String toolName = decision.toolName();
         try {
             log.info("Executing tool: {}", toolName);
-
-            // For now, return a placeholder response
-            // Full implementation would parse parameters and call actual tools
-            String result = "Tool " + toolName + " executed (placeholder implementation)";
+            JsonNode parameters = decision.toolParameters() == null || decision.toolParameters().isBlank()
+                    ? objectMapper.createObjectNode()
+                    : objectMapper.readTree(decision.toolParameters());
+            Object result = switch (toolName) {
+                case "findClass" -> astTools.findClass().apply(new AstTools.FindClassRequest(
+                        repositoryId, text(parameters, "className")));
+                case "findMethod" -> astTools.findMethod().apply(new AstTools.FindMethodRequest(
+                        repositoryId, text(parameters, "methodName")));
+                case "findAnnotation" -> astTools.findAnnotation().apply(new AstTools.FindAnnotationRequest(
+                        repositoryId, text(parameters, "annotationName")));
+                case "findMethodAnnotation" -> astTools.findMethodAnnotation().apply(
+                        new AstTools.FindMethodAnnotationRequest(repositoryId, text(parameters, "annotationName")));
+                case "findDependencies" -> graphTools.findDependencies().apply(new GraphTools.FindDependenciesRequest(
+                        repositoryId, text(parameters, "classFqn")));
+                case "findDependents" -> graphTools.findDependents().apply(new GraphTools.FindDependentsRequest(
+                        repositoryId, text(parameters, "classFqn")));
+                case "findCallers" -> graphTools.findCallers().apply(new GraphTools.FindCallersRequest(
+                        repositoryId, text(parameters, "methodId")));
+                case "findCallees" -> graphTools.findCallees().apply(new GraphTools.FindCalleesRequest(
+                        repositoryId, text(parameters, "methodId")));
+                case "searchSemanticContext" -> ragTools.searchSemanticContext().apply(
+                        new RagTools.SearchSemanticContextRequest(repositoryId, text(parameters, "query"),
+                                nullableText(parameters, "targetClass"), nullableText(parameters, "targetMethod"), null, 5));
+                case "readFile" -> repositoryTools.readFile().apply(new RepositoryTools.ReadFileRequest(
+                        repositoryId, text(parameters, "filePath")));
+                case "listFiles" -> repositoryTools.listFiles().apply(new RepositoryTools.ListFilesRequest(
+                        repositoryId, nullableText(parameters, "directoryPath")));
+                default -> throw new IllegalArgumentException("Unsupported investigation tool: " + toolName);
+            };
+            String serializedResult = objectMapper.writeValueAsString(result);
 
             long duration = System.currentTimeMillis() - startTime;
             metricsService.recordToolExecution(toolName, "success");
             metricsService.recordToolLatency(toolName, duration);
 
-            return result;
+            return serializedResult;
 
         } catch (Exception e) {
             log.error("Failed to execute tool: {}", decision.toolName(), e);
@@ -280,6 +314,19 @@ public class InvestigationAgentService {
             metricsService.recordToolLatency(toolName, duration);
             return "Error executing tool: " + e.getMessage();
         }
+    }
+
+    private String text(JsonNode parameters, String field) {
+        String value = nullableText(parameters, field);
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("Missing required tool parameter: " + field);
+        }
+        return value;
+    }
+
+    private String nullableText(JsonNode parameters, String field) {
+        JsonNode value = parameters.get(field);
+        return value == null || value.isNull() ? null : value.asText();
     }
 
     /**
@@ -331,7 +378,9 @@ public class InvestigationAgentService {
             trace.setStepDescription(stepDescription);
             trace.setInputData(inputData != null ? objectMapper.writeValueAsString(inputData) : null);
             trace.setOutputData(outputData != null ? objectMapper.writeValueAsString(outputData) : null);
-            agentTraceRepository.save(trace);
+            AgentTrace persisted = agentTraceRepository.save(trace);
+            investigationEventService.publishTrace(
+                    investigation.getRepository().getId(), AgentTraceResponse.from(persisted));
         } catch (Exception e) {
             log.error("Failed to persist agent trace", e);
         }

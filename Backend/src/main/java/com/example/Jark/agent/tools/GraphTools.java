@@ -3,6 +3,7 @@ package com.example.Jark.agent.tools;
 import com.example.Jark.dto.index.GraphQueryResult;
 import com.example.Jark.dto.index.RepositoryIndex;
 import com.example.Jark.service.RepositoryIndexService;
+import com.example.Jark.service.RepositoryIndexProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Description;
@@ -20,6 +21,7 @@ import java.util.function.Function;
 public class GraphTools {
 
     private final RepositoryIndexService repositoryIndexService;
+    private final RepositoryIndexProvider repositoryIndexProvider;
 
     /**
      * Tool function to find dependencies of a class.
@@ -115,9 +117,7 @@ public class GraphTools {
     }
 
     private RepositoryIndex getRepositoryIndex(Long repositoryId) {
-        // In a real implementation, this would load the index from a cache or database
-        // For now, we'll throw an exception indicating this needs to be implemented
-        throw new UnsupportedOperationException("Repository index loading not yet implemented. Need to integrate with repository indexing service.");
+        return repositoryIndexProvider.load(repositoryId);
     }
 
     // Request/Response DTOs for tool functions

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jark</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{--bg:#F3F6F3;--sf:#FFFFFF;--el:#E9F0EA;--g:#00783A;--gb:#00E676;--bd:#C9D9CC;--tx:#0C130E;--t2:#46514A;--t3:#6B766F;--glow:rgba(0,200,120,.10);--onp:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#050705;--sf:#0A0F0B;--el:#101611;--g:#00E676;--bd:rgba(0,230,118,.16);--tx:#F5F7F5;--t2:#9AA39D;--t3:#66706A;--glow:rgba(0,255,156,.13);--onp:#04120b}}
+:root[data-theme="dark"]{--bg:#050705;--sf:#0A0F0B;--el:#101611;--g:#00E676;--bd:rgba(0,230,118,.16);--tx:#F5F7F5;--t2:#9AA39D;--t3:#66706A;--glow:rgba(0,255,156,.13);--onp:#04120b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"SF Pro Text","SF Pro Display",Inter,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+#app{display:grid;grid-template-columns:264px 1fr;height:100%}
+aside{background:transparent;border-right:1px solid var(--bd);padding:16px 12px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px;padding:4px 8px 14px}
+.logo i{width:22px;height:22px;border-radius:7px;background:#050807;border:1px solid var(--g);display:grid;place-items:center}
+.logo i:before,.logo i:after{content:"";width:3px;height:8px;border-radius:2px;background:#00ff9c;margin:0 1.5px;box-shadow:0 0 6px #00ff9c}
+.lab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--t2);padding:12px 8px 4px}
+.nav{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border:0;border-radius:8px;background:none;text-align:left;color:var(--t2);width:100%}
+.nav[aria-current]{background:var(--el);color:var(--tx);box-shadow:inset 2px 0 0 var(--g)}
+.nav[aria-disabled]{cursor:default;opacity:.55}
+#states{display:flex;flex-wrap:wrap;gap:6px;padding:4px 6px}
+#states button{min-height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--bd);background:none;font:500 11px "JetBrains Mono",monospace;color:var(--t2)}
+#states button[aria-pressed=true]{border-color:var(--g);color:var(--g);background:var(--el)}
+main{position:relative;display:flex;flex-direction:column;min-width:0;height:100%;overflow:hidden}
+header{height:56px;flex:none;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid var(--bd)}
+.br{display:none;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 12px;border:1px solid var(--bd);border-radius:999px;font-size:12px;color:var(--t2);background:var(--sf)}
+.pill b{width:7px;height:7px;border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--g)}
+.sp{flex:1}
+.gap{flex:0 0 40%;transition:flex-basis .9s cubic-bezier(.2,.8,.2,1)}
+#hero{text-align:center;padding:0 24px;max-height:460px;overflow:hidden;transition:opacity .4s,max-height .7s}
+#hero h1{font-size:clamp(30px,4.4vw,56px);font-weight:600;letter-spacing:-.28px;line-height:1.08}
+#hero h1 span{color:var(--g)}
+#hero p{color:var(--t2);font-size:17px;margin:10px 0 20px}#hero #note{font:12px/18px "JetBrains Mono",monospace;margin:8px 0 14px;min-height:18px}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.chips button{min-height:32px;padding:6px 12px;border-radius:999px;border:0;background:var(--el);color:var(--tx);font-size:13px;transition:transform .15s,background .2s}
+.chips button:hover{background:var(--bd)}.chips button:active,.btn:active,.ib:active{transform:scale(.97)}
+#msgs{flex:0 0 0;overflow:auto;width:100%;max-width:760px;margin:0 auto;padding:0 20px;transition:flex .6s}
+.m{margin:14px 0;max-width:86%;white-space:pre-wrap;animation:in .4s both}
+.m.u{margin-left:auto;background:var(--el);border:1px solid var(--bd);border-radius:12px;padding:10px 14px}
+.m.a:before{content:"Jark";display:block;font:500 11px "JetBrains Mono",monospace;color:var(--g);margin-bottom:2px}
+.m.a{color:var(--tx)}
+#comp{width:calc(100% - 40px);max-width:720px;margin:20px auto 0;display:flex;align-items:flex-end;gap:8px;background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:8px 8px 8px 16px;transition:border-color .2s,box-shadow .2s}
+#comp:focus-within{border-color:var(--g);box-shadow:0 0 0 3px var(--glow)}
+#q{flex:1;resize:none;border:0;outline:0;background:none;color:var(--tx);font:inherit;font-size:17px;padding:9px 0;max-height:160px;min-height:24px}
+#q::placeholder{color:var(--t2)}
+.ib{width:44px;height:44px;flex:none;border-radius:999px;border:0;display:grid;place-items:center;background:none;color:var(--t2);transition:transform .15s}
+#send{background:var(--g);color:var(--onp)}
+#send:disabled{background:var(--el);color:var(--t3);cursor:default}
+.fine{text-align:center;color:var(--t2);font-size:12px;padding:10px 0 14px}
+.fill{flex:1}
+#app.chat .gap{flex-basis:0}#app.chat .fill{flex:0}
+#app.chat #hero{opacity:0;max-height:0;pointer-events:none}
+#app.chat #msgs{flex:1}
+#app.chat #comp{margin-top:0}
+#av{position:absolute;left:50%;top:calc(56px + (100% - 56px)*.2);width:205px;height:270px;margin:0;transform:translate(-50%,-50%) scale(var(--s));transition:left .9s cubic-bezier(.2,.8,.2,1),top .9s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1);--s:.85;pointer-events:none;z-index:2}
+@media (min-height:860px){#av{--s:1.05}}
+@media (max-height:700px){#av{--s:.65}}
+#app.chat #av{left:calc(100% - 52px);top:100px;--s:.26}
+#avi{position:absolute;inset:0;animation:arr 1.5s cubic-bezier(.2,.8,.2,1) both}
+#halo{position:absolute;left:-160px;top:-130px;width:525px;height:525px;border-radius:50%;background:radial-gradient(circle,var(--glow),transparent 65%);animation:pulse 4.5s ease-in-out infinite}
+#ring{position:absolute;left:2px;top:32px;width:200px;height:200px;border-radius:50%;border:1px solid #00ff9c;animation:ring 2.6s .7s ease-out both}
+#floor{position:absolute;left:-30px;top:262px;width:265px;height:34px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,255,156,.2),transparent 70%);filter:blur(5px)}
+#rb{position:absolute;inset:0}
+#rhead{position:absolute;inset:0}
+#body{position:absolute;inset:0;border-radius:103px;background:radial-gradient(120% 90% at 32% 16%,#101a14,#050807 58%,#020403);box-shadow:inset 0 0 0 1.5px rgba(0,255,156,.2),inset 0 -34px 60px rgba(0,255,156,.05),0 0 60px rgba(0,255,156,.12),0 40px 70px rgba(0,0,0,.5)}
+.eye{position:absolute;background:#00ff9c;opacity:0}
+@keyframes arr{from{opacity:0;transform:scale(.78);filter:blur(14px)}to{opacity:1;transform:none;filter:none}}
+@keyframes pulse{50%{opacity:.55;transform:scale(1.06)}}
+@keyframes ring{from{opacity:.7;transform:scale(.4)}to{opacity:0;transform:scale(2.6)}}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.btn{min-height:44px;padding:11px 21px;border-radius:999px;border:1px solid transparent;font-size:17px;line-height:22px;transition:transform .15s,background .2s,filter .2s}
+.btn.pri{background:var(--g);color:var(--onp)}.btn.pri:hover{filter:brightness(.92)}
+.btn.sec{background:none;border-color:var(--g);color:var(--g)}.btn.ter{background:none;color:var(--g);padding:0 10px}
+.cta-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center}
+#aura{position:absolute;left:0;right:0;top:56px;height:62%;pointer-events:none;filter:saturate(.7);transition:opacity .8s;background:radial-gradient(38% 48% at 30% 42%,rgba(0,230,118,.11),transparent 70%),radial-gradient(34% 44% at 72% 34%,rgba(90,200,250,.06),transparent 70%);animation:drift 16s ease-in-out infinite alternate}
+#app.chat #aura{opacity:0}
+@keyframes drift{to{transform:translate3d(4%,3%,0) scale(1.08)}}
+@media (max-height:820px){#hero h1{font-size:34px}.chips{display:none}}
+[hidden]{display:none!important}
+h1,h2,.logo,.mv{font-family:"Space Grotesk",-apple-system,"SF Pro Display",Inter,sans-serif}
+#views{flex:1;min-height:0;display:flex;flex-direction:column}
+.view{flex:1;min-height:0;overflow:auto;width:100%;max-width:880px;margin:0 auto;padding:16px 24px 24px;animation:in .5s both}
+.view.c{flex:none;text-align:center;overflow:visible}
+.eyebrow{color:var(--g)!important;font-size:13px!important;margin:0 0 6px!important}
+.vh{display:flex;align-items:center;gap:12px}#app.chat .vh{padding-right:72px}
+.vh h2,.view.c h2{font-size:28px;font-weight:600;letter-spacing:-.02em}
+.sub{color:var(--t2);margin:2px 0 18px}h3{font-size:15px;font-weight:600;margin:24px 0 10px}h3 small{color:var(--t2);font-weight:400;margin-left:6px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.mc,.fc{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:16px;animation:in .5s calc(var(--i)*70ms) both}
+.mc span{color:var(--t2);font-size:12px}.mv{display:block;font-size:30px;font-weight:600;letter-spacing:-.02em}
+.arch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.nd{padding:8px 14px;border:1px solid var(--bd);border-radius:999px;background:var(--sf);animation:in .5s calc(var(--i)*160ms) both}.ar{color:var(--g);animation:in .5s calc(var(--i)*160ms) both}
+#steps{list-style:none;padding:0;margin:18px auto;max-width:340px;text-align:left}#steps li{padding:5px 0 5px 28px;position:relative;color:var(--t3)}
+#steps li:before{content:"○";position:absolute;left:4px}#steps .run{color:var(--tx)}#steps .run:before{content:"●";color:var(--g);animation:pulse 1s infinite}#steps .ok{color:var(--t2)}#steps .ok:before{content:"✓";color:var(--g)}
+.tg2{font-size:11px;color:var(--t2)}
+.fc{margin-bottom:12px}.fr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lo{color:var(--t2);font-size:12px;margin:6px 0}.ev{font-size:12px;color:var(--t2);margin:6px 0 10px}
+.sv{font:600 11px "JetBrains Mono",monospace;padding:2px 8px;border-radius:999px;border:1px solid currentColor}.High{color:#C9342A}.Medium{color:#9A6208}.Low{color:var(--t2)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .High{color:#FF6B5E}:root:not([data-theme="light"]) .Medium{color:#E8B04B}}
+.tg{margin-left:auto;border:0;background:var(--el);color:var(--t2);border-radius:999px;padding:3px 10px;font:12px "JetBrains Mono",monospace}
+.lad{display:flex;gap:6px;flex-wrap:wrap}.lad i{font:normal 11px "JetBrains Mono",monospace;padding:2px 8px;border-radius:999px;border:1px dashed var(--bd);color:var(--t3)}.lad i.on{border-style:solid;border-color:var(--g);color:var(--g)}
+#fchips{margin:14px 0;justify-content:flex-start}#fchips button[aria-pressed=true]{background:var(--g);color:var(--onp)}
+.empty{text-align:center;color:var(--t2);padding:40px 0}
+#v-inv{display:flex;flex-direction:column}#v-inv #msgs{flex:1;padding:0}#v-inv #sug{margin-top:10px}
+@media (max-width:640px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:860px){#app{grid-template-columns:1fr}aside{display:none}.br{display:block}}
+@media (prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="app" class="hero">
+<aside aria-label="Navigation">
+ <div class="logo"><i></i>Jark</div>
+ <div class="lab">Repository</div>
+ <button class="nav" data-v="over" aria-disabled="true">Overview</button>
+ <button class="nav" data-v="inv" aria-disabled="true">Investigate</button>
+ <button class="nav" data-v="find" aria-disabled="true">Findings</button>
+ <button class="nav" aria-disabled="true">Plans</button>
+ <button class="nav" aria-disabled="true">Execution</button>
+ <button class="nav" aria-disabled="true">Verification</button>
+ <button class="nav" aria-disabled="true">Reports</button>
+ <div class="lab"></div>
+ <button class="nav" aria-disabled="true">History</button>
+ <button class="nav" aria-disabled="true">Settings</button>
+ <div class="lab">Preview avatar state</div>
+ <div id="states" role="group" aria-label="Preview avatar state"></div>
+</aside>
+<main>
+ <header><span class="br">Jark</span><span class="pill" id="repo">No repository connected</span><span class="sp"></span><span class="pill mono"><b></b><span id="lbl">sleeping</span></span></header>
+ <div id="aura" aria-hidden="true"></div><div id="av" aria-hidden="true"><div id="avi"><div id="halo"></div><div id="ring"></div><div id="floor"></div><div id="rb"><div id="rhead"><div id="body"></div><div class="eye" id="eL"></div><div class="eye" id="eR"></div></div></div></div></div>
+ <div class="gap"></div>
+ <div id="views">
+<section class="view c" id="hero" data-v="landing"><p class="eyebrow mono">Hi, I’m Jark.</p>
+ <h1>Understand. <span>Investigate.</span> Verify.</h1><p>Agentic Java/Spring Code Review &amp; Remediation Agent</p>
+ <div class="cta-row"><button type="button" class="btn pri" id="demo">Try demo repository</button><button type="button" class="btn sec" id="gh">Connect GitHub</button></div>
+ <p id="note" role="status"></p></section>
+<section class="view c" data-v="scan" hidden><h2>Analyzing demo repository</h2><ul id="steps"></ul><p class="tg2 mono">DEMO · simulated progress, nothing is actually analyzed</p></section>
+<section class="view" data-v="over" hidden><div class="vh"><h2>payment-service</h2><span class="pill mono">DEMO DATA</span></div><p class="sub">Java · Spring Boot · Maven · main</p>
+ <div class="grid" id="mets"></div><h3>Architecture</h3><div class="arch" id="arch"></div><h3>Top finding <small>demo sample</small></h3><div id="top"></div></section>
+<section class="view" data-v="inv" hidden id="v-inv"><div class="vh"><h2>Investigate</h2></div><div id="msgs" role="log" aria-live="polite" aria-label="Conversation"></div>
+ <div class="chips" id="sug"><button>Understand your repository</button><button>Investigate issues</button><button>Verify changes</button></div><form id="comp"><textarea id="q" rows="1" placeholder="Ask Jark about your repository…" aria-label="Message Jark"></textarea>
+  <button type="button" class="ib" aria-label="Voice input (not connected)" aria-disabled="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <button type="submit" id="send" class="ib" aria-label="Send" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form><p class="fine">Demo · Jark’s agent isn’t connected yet</p></section>
+<section class="view" data-v="find" hidden><div class="vh"><h2>Findings</h2><span class="pill mono">DEMO DATA</span></div><div class="chips" id="fchips"></div><div id="flist"></div></section>
+</div>
+</main>
+</div>
+<script>
+const D={"n":["neutral","upward-side-glance","downward-gaze","skeptical-right","small-attentive","wide-downward-gaze","surprised-left","sleepy-squint","angry-right","curious-left","asymmetric-down-right","attentive-left","joyful-wide","eyes-closed","joyful-down-right","skeptical-left","far-right-glance","angry-left","playful-right","asymmetric-up-left","gentle-downward-gaze","wide-down-left","surprised-wide-left","drowsy-closed","suspicious-right","shy-downward","angry-brows","uneasy-left"],"e":[[0,0,0,20,50,0,-7,0,20,50,0,-7,0,35],[7.3,27.8,-16.1,22.5,42.4,0,-20.5,0,22.5,42.4,0,-20.5,0,54.3],[-15.1,0.1,-14.5,22.4,54.6,0,0,0,22.4,54.6,0,0,0,57.7],[-16.5,-3.8,-13.7,23.1,57.7,0,0,0,49.9,12.4,0,0,0,56.3],[-4.2,14.4,11.2,22.1,39.6,0,0,0,22.1,39.6,0,0,0,50.9],[-19.2,15.2,11.8,52.1,51.5,0,0,0,53.1,52.2,0,0,0,69.5],[2.9,-16.1,-20.9,51.7,51.7,0,0,0,51.7,51.7,0,0,0,70.9],[3.4,13.2,9.0,51.8,13.0,0,0,0,51.8,13.0,0,0,0,63.9],[8.1,17.6,-11.1,20.9,40.4,0,0,-30.9,20.9,40.4,0,0,28.8,52.1],[-12.3,-17.6,5.9,20.6,47.8,0,0,23.5,20.6,47.8,0,0,-24.0,54.9],[-20.1,12.6,-12.7,42.5,41.8,0,0,0,22.1,22.2,0,0,0,61.7],[1.4,6.2,10.6,23.8,58.1,0,0,0,23.8,58.1,0,0,0,56.8],[-2.1,-15.9,-14.5,34.2,85.3,0,0,0,34.2,83.2,0,0,0,59.4],[-8.8,-8.7,-10.8,56.1,15.5,0,0,0,56.1,15.2,0,0,0,69.3],[-15.3,15.0,12.8,31.3,76.7,0,0,0,31.3,76.7,0,0,0,68.7],[3.5,-7.1,9.8,24.3,59.3,0,0,0,48.9,13.4,0,0,0,62.2],[0.3,35.3,-10.9,22.5,39.8,0,0,0,22.5,39.8,0,0,0,53.9],[-14.8,-19.4,5.6,19.6,48.6,0,0,-27.6,19.6,48.6,0,0,26.1,55.1],[-4.4,14.1,-16.1,19.0,43.4,0,0,26.3,19.0,43.4,0,0,-20.2,51.7],[6.6,4.7,12.8,42.1,41.7,0,0,0,22.2,22.1,0,0,0,60.4],[-6.1,-11.0,-14.0,23.0,58.7,0,0,0,23.0,58.7,0,0,0,56.2],[-17.1,18.1,13.9,35.5,79.1,0,0,0,35.5,79.1,0,0,0,70.8],[-5.4,-11.7,-13.5,51.4,50.1,0,0,0,50.5,49.4,0,0,0,69],[10.3,3.4,7.6,55.7,14.6,0,0,0,55.7,14.6,0,0,0,68.4],[-17.8,10,-10.9,24.0,55.9,0,-9.8,0,53.6,13.3,0,-9.8,0,59.9],[7.1,7.8,3.9,21.5,32,0,40,0,23.2,33.5,0,40,0,51.2],[10.5,5.1,4.7,27.1,63.0,0,0,-36.2,27.1,63.0,0,0,27.7,68.7],[-12.3,-17.6,5.9,20.6,47.8,0,0,23.5,20.6,47.8,0,0,-24.0,54.9]],"a":{"sleeping":["l",[[13,3600,500],[23,3600,500],[7,3600,500]],[4800,6500,9500,420],"C"],"waking":["l",[[13,2300,500]],[1200,1800,3600,220],"C"],"idle":["l",[[1,5200,500],[9,5200,500]],[2600,3400,6200,280],"C"],"listening":["l",[[11,2300,500],[2,2300,500],[20,2300,500]],[3200,4800,7200,240],"C"],"thinking":["l",[[9,2300,500],[17,2300,500],[15,2300,500],[18,2300,500],[3,2300,500]],[2100,2800,5000,260],"C"],"searching":["l",[[16,2300,500],[10,2300,500],[6,2300,500],[21,2300,500],[5,2300,500],[19,2300,500]],[2100,2800,5000,260],"C"],"working":["l",[[8,2300,500],[17,2300,500],[12,2300,500],[11,2300,500]],[2100,2800,5000,260],"C"],"excited":["l",[[14,2300,500],[18,2300,500],[22,2300,500],[6,2300,500],[12,2300,500]],[1200,1800,3600,220],"R"],"bored":["l",[[7,3600,500],[23,3600,500],[1,3600,500]],[4800,6500,9500,420],"R"],"suspicious":["l",[[15,2300,500],[3,2300,500],[24,2300,500]],[2100,2800,5000,260],"R"],"angry":["l",[[8,2300,500],[17,2300,500]],[2100,2800,5000,260],"R"],"drowsy":["l",[[7,3600,500],[23,3600,500],[13,3600,500]],[4800,6500,9500,420],"R"],"happy":["l",[[14,2300,500],[12,2300,500],[18,2300,500],[20,2300,500]],[2100,2800,5000,260],"R"],"curious":["l",[[6,2300,500],[22,2300,500],[1,2300,500],[16,2300,500]],[2100,2800,5000,260],"R"],"confused":["l",[[15,2300,500],[3,2300,500],[9,2300,500]],[2100,2800,5000,260],"R"],"surprised":["l",[[6,2300,500],[22,2300,500]],[1200,1800,3600,220],"R"],"proud":["l",[[16,2300,500],[9,2300,500],[14,2300,500]],[2100,2800,5000,260],"R"],"shy":["l",[[1,2300,500],[25,2300,500],[13,2300,500]],[2100,2800,5000,260],"R"],"sad":["l",[[7,3600,500],[13,3600,500],[23,3600,500]],[4800,6500,9500,420],"R"],"laughing":["l",[[14,2300,500],[12,2300,500],[18,2300,500]],[1200,1800,3600,220],"R"],"scared":["l",[[6,2300,500],[22,2300,500]],[1200,1800,3600,220],"R"],"playful":["l",[[14,2300,500],[18,2300,500],[12,2300,500],[9,2300,500]],[2100,2800,5000,260],"R"],"celebrate":["l",[[14,2300,500],[9,2300,500],[18,2300,500]],[1200,1800,3600,220],"R"]}},N=D.n,E=D.e,A=D.a,$=s=>document.querySelector(s);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const eL=$('#eL'),eR=$('#eR'),hd=$('#rhead'),rb=$('#rb'),app=$('#app'),lbl=$('#lbl'),ta=$('#q'),msgs=$('#msgs'),sb=$('#send'),st=$('#states');
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+let cur=E[A.sleeping[1][0][0]].slice(),from=cur.slice(),to=cur.slice(),t0=0,dur=1,tok=0,tm=0,bm=0,bt=-1e4,bd=280,ready=false,busy=false,px=0,py=0,tx=0,ty=0;
+const go=(i,ms)=>{from=cur.slice();to=E[i];t0=performance.now();dur=RM?Math.min(ms,120):Math.max(ms,1)};
+function play(name){clearTimeout(tm);clearTimeout(bm);const my=++tok,a=A[name];lbl.textContent=name;st.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===name));
+ let i=0;(function step(){if(my!==tok)return;const s=a[1][i++%a[1].length];go(s[0],s[2]);tm=setTimeout(step,s[1]+s[2])})();
+ const b=a[2];if(b)bm=setTimeout(function f(){if(my!==tok)return;bt=performance.now();bd=b[3];bm=setTimeout(f,b[1]+Math.random()*(b[2]-b[1]))},b[0])}
+function eye(d,cx,cy,w,h,ang,on){h=Math.max(h,2);d.style.cssText=`left:${cx-w/2}px;top:${cy-h/2}px;width:${w}px;height:${h}px;border-radius:${Math.min(w,h)*.45}px;transform:rotate(${ang}deg);opacity:${on};box-shadow:0 0 ${14*on}px rgba(0,255,156,${.85*on}),0 0 ${44*on}px rgba(0,255,156,${.35*on})`}
+const T0=performance.now();
+function frame(now){
+ const k=ease(clamp((now-t0)/dur,0,1));for(let i=0;i<14;i++)cur[i]=from[i]+(to[i]-from[i])*k;
+ const t=(now-T0)/1000,m=RM?0:1;px+=(tx-px)*.08;py+=(ty-py)*.08;
+ const hx=cur[0]+Math.sin(t*.7+1)*m-py*3,hy=cur[1]+Math.sin(t*.9)*1.6*m+px*3,hz=cur[2]+Math.sin(t*.5+2)*.8*m;
+ hd.style.transform=`perspective(900px) rotateX(${hx*.55}deg) rotateY(${hy*.55}deg) rotateZ(${hz*.35}deg)`;
+ rb.style.transform=`scale(${1+.012*Math.sin(t*1.96)*m})`;
+ const u=(now-bt)/bd,bl=u>=0&&u<=1?1-Math.sin(Math.PI*u)*.93:1,sx=hy*.75+px*6,sy=-hx*.6+py*4,sp=cur[13];
+ const o0=RM?1:clamp((t-.9)/.3,0,1),o1=RM?1:clamp((t-1.15)/.3,0,1);
+ eye(eL,102.5-sp/2+cur[5]+sx,119+cur[6]+sy,cur[3],cur[4]*bl,cur[7],o0);
+ eye(eR,102.5+sp/2+cur[10]+sx,119+cur[11]+sy,cur[8],cur[9]*bl,cur[12],o1);
+ requestAnimationFrame(frame)}
+addEventListener('pointermove',e=>{const r=$('#av').getBoundingClientRect();tx=clamp((e.clientX-r.left-r.width/2)/innerWidth*2,-1,1);ty=clamp((e.clientY-r.top-r.height/2)/innerHeight*2,-1,1)});
+Object.keys(A).forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.dataset.n=n;b.onclick=()=>{ready=true;play(n)};st.appendChild(b)});
+play('sleeping');requestAnimationFrame(frame);
+setTimeout(()=>{if(!busy)play('waking')},RM?300:2200);
+setTimeout(()=>{if(!busy)play('idle');ready=true},RM?600:4400);
+ta.addEventListener('focus',()=>ready&&!busy&&play('listening'));
+ta.addEventListener('blur',()=>ready&&!busy&&play('idle'));
+ta.addEventListener('input',()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,160)+'px';sb.disabled=!ta.value.trim()});
+ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#comp').requestSubmit()}});
+document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{ta.value=b.textContent;ta.dispatchEvent(new Event('input'));ta.focus()});
+function add(k,t){const d=document.createElement('div');d.className='m '+k;d.textContent=t;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight}
+$('#comp').addEventListener('submit',e=>{e.preventDefault();const v=ta.value.trim();if(!v||busy)return;busy=true;$('#sug').hidden=true;add('u',v);ta.value='';ta.style.height='auto';sb.disabled=true;play('thinking');
+ setTimeout(()=>{add('a','This is a demo: Jark’s agent isn’t connected, so nothing was analyzed. In the product, evidence, plans and verification appear here.');play('curious');setTimeout(()=>{busy=false;play('idle')},2600)},RM?600:2200)});
+const L=['Generated','Investigated','Evidence-backed','Approved','Modified','Verified'];
+const F=[{s:'High',t:'Missing authorization',l:'PaymentController.java:42',m:'payments',e:['PaymentController.java','PaymentService.java','SecurityConfig.java'],st:'Evidence-backed'},
+{s:'Medium',t:'Unvalidated request body',l:'OrderController.java:88',m:'orders',e:['OrderController.java','OrderRequest.java'],st:'Investigated'},
+{s:'Medium',t:'N+1 query in repository call',l:'OrderService.java:131',m:'orders',e:['OrderService.java','OrderRepository.java'],st:'Evidence-backed'},
+{s:'Low',t:'Unused dependency',l:'pom.xml:57',m:'build',e:['pom.xml'],st:'Generated'}];
+const fc=(f,i)=>`<article class="fc" style="--i:${i}"><div class="fr"><span class="sv ${f.s}">${f.s.toUpperCase()}</span><b>${f.t}</b><button class="tg" data-m="${f.m}" aria-label="Filter by module ${f.m}">${f.m}</button></div><div class="mono lo">${f.l}</div><div class="ev mono">${f.e.map((x,j)=>(j<f.e.length-1?'├── ':'└── ')+x).join('<br>')}</div><div class="lad" aria-label="Status: ${f.st}">${L.map(x=>`<i class="${L.indexOf(f.st)>=L.indexOf(x)?'on':''}">${x}</i>`).join('')}</div></article>`;
+let loaded=false,sev='All',mod=null,view='landing';
+function rf(){const c=$('#fchips');c.innerHTML=['All','High','Medium','Low'].map(x=>`<button aria-pressed="${sev===x}" data-s="${x}">${x}</button>`).join('')+(mod?`<button data-x aria-label="Remove module filter">module: ${mod} ×</button>`:'');
+ const l=F.filter(f=>(sev==='All'||f.s===sev)&&(!mod||f.m===mod));$('#flist').innerHTML=l.length?l.map(fc).join(''):`<div class="empty">No findings match these filters.<br><button class="btn ter" data-rm>Remove ${mod?'module':'severity'} filter</button></div>`}
+function cu(){document.querySelectorAll('.mv').forEach(e=>{const n=+e.dataset.n,sf=e.dataset.f,t0=performance.now();(function k(t){const p=RM?1:Math.min(1,(t-t0)/900);e.textContent=Math.round(n*(1-Math.pow(1-p,3))).toLocaleString()+sf;if(p<1)requestAnimationFrame(k)})(t0)})}
+function show(v){view=v;app.className=v==='landing'||v==='scan'?'hero':'chat';document.querySelectorAll('.view').forEach(e=>e.hidden=e.dataset.v!==v);document.querySelectorAll('.nav[data-v]').forEach(b=>{b.removeAttribute('aria-current');if(b.dataset.v===v)b.setAttribute('aria-current','page')});if(v==='over')cu();if(v==='find')rf()}
+$('#mets').innerHTML=[['Modules',36,''],['Java files',1296,''],['Lines of code',125,'K'],['Dependencies',98,'']].map((m,i)=>`<div class="mc" style="--i:${i}"><span>${m[0]}</span><b class="mv" data-n="${m[1]}" data-f="${m[2]}">0</b></div>`).join('');
+$('#arch').innerHTML=['Controller','Service','Repository','Database'].map((x,i)=>`<span class="nd" style="--i:${i}">${x}</span>`+(i<3?`<span class="ar" style="--i:${i}">→</span>`:'')).join('');
+$('#top').innerHTML=fc(F[0],0);
+document.addEventListener('click',e=>{const t=e.target.closest('[data-s],[data-m],[data-x],[data-rm]');if(!t)return;
+ if(t.dataset.s)sev=t.dataset.s;else if(t.dataset.m){mod=t.dataset.m;if(view!=='find'){show('find');play('curious')}}else if('x' in t.dataset)mod=null;else if(mod)mod=null;else sev='All';rf()});
+document.querySelectorAll('.nav[data-v]').forEach(b=>b.onclick=()=>{if(!loaded)return;show(b.dataset.v);play(b.dataset.v==='find'?'curious':'idle')});
+$('#gh').onclick=()=>{$('#note').textContent='Preview only: connecting GitHub isn’t implemented yet. Try the demo repository.'};
+['#demo','#gh'].forEach(q=>{const b=$(q);b.addEventListener('pointerenter',()=>ready&&!busy&&play('curious'));b.addEventListener('pointerleave',()=>ready&&!busy&&play('idle'))});
+const S=['Repository connected','Files indexed','Java files detected','AST analysis','Building dependency graph','Preparing RAG index','Preparing agent tools'];
+$('#demo').onclick=()=>{if(busy)return;busy=true;ready=true;show('scan');play('working');const ul=$('#steps');ul.innerHTML=S.map(x=>`<li>${x}</li>`).join('');const li=[...ul.children];let i=0;
+ (function n(){if(i>0)li[i-1].className='ok';if(i<S.length){li[i].className='run';i++;setTimeout(n,RM?120:700)}else{play('happy');setTimeout(()=>{loaded=true;busy=false;$('#repo').textContent='payment-service · main · DEMO';document.querySelectorAll('.nav[data-v]').forEach(b=>b.removeAttribute('aria-disabled'));show('over');play('idle')},RM?150:1500)}})()};
+</script>
+</body>
+</html>
