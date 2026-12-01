@@ -4,7 +4,7 @@
 
 **Current Phase:** Phase 25 — Frontend
 **Current Task:** VXC-240 — UI Foundation and Repository Overview
-**Current Task Status:** NOT STARTED
+**Current Task Status:** IN PROGRESS
 
 ### Completed Tasks
 - [x] VXC-001 — Initialize backend repository
@@ -39,7 +39,7 @@
 - None
 
 ### Next Tasks
-- [ ] VXC-240 — UI Foundation and Repository Overview
+- [/] VXC-240 — UI Foundation and Repository Overview
 - [ ] VXC-241 — Investigation and Trace UI
 - [ ] VXC-242 — Planning and Approval UI
 - [ ] VXC-243 — IDE-like Remediation & Verification UI

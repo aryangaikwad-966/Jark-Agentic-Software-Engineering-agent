@@ -1,0 +1,52 @@
+export type Page =
+  | 'landing'
+  | 'connect'
+  | 'analysis'
+  | 'overview'
+  | 'investigate'
+  | 'findings'
+  | 'plans'
+  | 'execution'
+  | 'verification'
+  | 'reports'
+  | 'history'
+  | 'settings'
+
+export type AvatarState =
+  | 'sleeping'
+  | 'waking'
+  | 'idle'
+  | 'listening'
+  | 'thinking'
+  | 'working'
+  | 'curious'
+  | 'happy'
+
+export type FindingSeverity = 'HIGH' | 'MEDIUM' | 'LOW'
+
+export interface Finding {
+  id: string
+  severity: FindingSeverity
+  title: string
+  location: string
+  module: string
+  evidence: string[]
+  status: 'Evidence-backed' | 'Generated' | 'Investigated'
+}
+
+export interface RepositoryStatus {
+  id: number
+  name: string
+  status: 'PENDING' | 'CLONING' | 'VALIDATING' | 'READY' | 'FAILED'
+  isJavaSpring: boolean
+  detectedTechnologies: string[]
+  errorMessage?: string
+  lastUpdatedAt: string
+}
+
+export interface ApiEnvelope<T> {
+  success: boolean
+  message?: string
+  data?: T
+  errors?: Array<{ field?: string; message: string }>
+}
