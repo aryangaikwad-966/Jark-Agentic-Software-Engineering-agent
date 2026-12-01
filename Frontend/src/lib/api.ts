@@ -61,6 +61,7 @@ export const remediationApi = {
   list: (repositoryId: number, planId: number, token: string) => request<Remediation[]>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations`, {}, token),
   start: (repositoryId: number, planId: number, token: string) => request<Remediation>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations`, { method: 'POST' }, token),
   verification: (repositoryId: number, planId: number, remediationId: number, token: string) => request<VerificationResult>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations/${remediationId}/verification`, {}, token),
+  rollback: (repositoryId: number, planId: number, remediationId: number, token: string) => request<Remediation>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations/${remediationId}/rollback`, { method: 'POST' }, token),
 }
 
 export const reportApi = {

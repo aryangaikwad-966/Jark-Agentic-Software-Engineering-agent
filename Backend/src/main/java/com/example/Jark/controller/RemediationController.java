@@ -92,6 +92,18 @@ public class RemediationController {
         return ResponseEntity.ok(ApiResponse.success(VerificationResponse.from(result)));
     }
 
+    @PostMapping("/{remediationId}/rollback")
+    public ResponseEntity<ApiResponse<RemediationResponse>> rollback(
+            @PathVariable Long repositoryId, @PathVariable Long planId, @PathVariable Long remediationId,
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        requireOwnedPlan(repositoryId, planId, authenticatedUser);
+        remediationRepository.findById(remediationId)
+                .filter(item -> planId.equals(item.getPlan().getId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Remediation", remediationId));
+        return ResponseEntity.ok(ApiResponse.success("Rollback completed",
+                RemediationResponse.from(remediationService.rollbackRemediation(remediationId))));
+    }
+
     private Plan requireOwnedPlan(Long repositoryId, Long planId, AuthenticatedUser authenticatedUser) {
         repositoryAccessService.requireOwnedRepository(repositoryId, authenticatedUser);
         return planRepository.findById(planId)
