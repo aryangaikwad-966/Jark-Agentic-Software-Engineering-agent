@@ -9,5 +9,7 @@ import java.util.Optional;
 @Repository
 public interface VerificationResultRepository extends JpaRepository<VerificationResult, Long> {
     
-    Optional<VerificationResult> findByExecutionId(Long executionId);
+    Optional<VerificationResult> findTopByExecutionIdOrderByCreatedAtDesc(Long executionId);
+
+    Optional<VerificationResult> findTopByRemediationIdOrderByCreatedAtDesc(Long remediationId);
 }

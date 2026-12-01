@@ -112,6 +112,11 @@ export interface Remediation {
   withinScope: boolean
   errorMessage?: string
   rollbackInfo?: string
+  approvalId?: number
+  approvalDecision?: string
+  approvedAt?: string
+  startedAt?: string
+  completedAt?: string
 }
 
 export interface VerificationResult {
@@ -126,6 +131,13 @@ export interface VerificationResult {
   unexpectedModifications: boolean
   repairAttemptCount: number
   verificationLog?: string
+}
+
+export interface ExecutionEventPayload {
+  remediation?: Remediation
+  verification?: VerificationResult
+  status?: string
+  message?: string
 }
 
 export interface InvestigationSummary {

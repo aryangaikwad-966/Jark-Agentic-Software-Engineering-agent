@@ -41,6 +41,7 @@ public class RemediationService {
     private final ObjectMapper objectMapper;
     private final RollbackService rollbackService;
     private final MetricsService metricsService;
+    private final ExecutionEventService executionEventService;
 
     /**
      * Transformation strategy constants.
@@ -92,6 +93,8 @@ public class RemediationService {
         remediation.setWithinScope(true);
 
         Remediation savedRemediation = remediationRepository.save(remediation);
+        executionEventService.publishRemediation(savedRemediation);
+        executionEventService.publishRemediationStatus(savedRemediation, STATUS_IN_PROGRESS);
 
         // Take snapshot before applying transformations
         if (rollbackService != null) {
@@ -111,6 +114,8 @@ public class RemediationService {
             // Mark as completed
             savedRemediation.markCompleted(diff, savedRemediation.getModifiedFiles());
             remediationRepository.save(savedRemediation);
+            executionEventService.publishRemediation(savedRemediation);
+            executionEventService.publishRemediationStatus(savedRemediation, STATUS_COMPLETED);
 
             log.info("Remediation completed successfully for plan ID {}", planId);
 
@@ -122,6 +127,8 @@ public class RemediationService {
             log.error("Remediation failed for plan ID {}: {}", planId, e.getMessage(), e);
             savedRemediation.markFailed(e.getMessage());
             remediationRepository.save(savedRemediation);
+            executionEventService.publishRemediation(savedRemediation);
+            executionEventService.publishRemediationStatus(savedRemediation, STATUS_FAILED);
             if (rollbackService != null) {
                 rollbackService.rollbackWorkspace(savedRemediation.getId(), RollbackService.TRIGGER_SCOPE_VIOLATION);
             }
@@ -383,17 +390,21 @@ public class RemediationService {
         }
 
         try {
+            executionEventService.publishRemediationStatus(remediation, "ROLLBACK_STARTED");
             // Perform rollback
             performRollback(remediation);
 
             // Mark as rolled back
             remediation.markRolledBack("Rollback completed successfully");
             remediationRepository.save(remediation);
+            executionEventService.publishRemediation(remediation);
+            executionEventService.publishRemediationStatus(remediation, STATUS_ROLLED_BACK);
 
             log.info("Remediation rolled back successfully: {}", remediationId);
 
         } catch (Exception e) {
             log.error("Rollback failed for remediation ID {}: {}", remediationId, e.getMessage(), e);
+            executionEventService.publishRemediationError(remediation, "Rollback failed: " + e.getMessage());
             throw new IllegalStateException("Rollback failed: " + e.getMessage(), e);
         }
 

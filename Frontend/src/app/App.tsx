@@ -33,9 +33,9 @@ export function App() {
     if (page === 'findings') return <Findings repositoryId={repositoryId} />
     if (page === 'plans') return <Plans repositoryId={repositoryId} />
     if (page === 'execution') return <Execution repositoryId={repositoryId} />
+    if (page === 'verification') return <Execution repositoryId={repositoryId} initialTab="verification" />
     if (page === 'reports') return <Reports repositoryId={repositoryId} />
-    const details: Record<Exclude<Page, 'landing' | 'connect' | 'analysis' | 'overview' | 'investigate' | 'findings' | 'plans' | 'execution' | 'reports'>, [string, string]> = {
-      verification: ['Verification', 'Verified is reserved for API-backed build, test, static-analysis, and scope evidence.'],
+    const details: Record<Exclude<Page, 'landing' | 'connect' | 'analysis' | 'overview' | 'investigate' | 'findings' | 'plans' | 'execution' | 'verification' | 'reports'>, [string, string]> = {
       history: ['History', 'Previous sessions will be shown when a history API is available.'],
       settings: ['Settings', 'Theme and local display preferences will be available here; backend agent settings are not exposed yet.'],
     }
