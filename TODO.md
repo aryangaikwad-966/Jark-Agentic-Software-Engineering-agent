@@ -3,7 +3,7 @@
 ## Current Project Status
 
 **Current Phase:** Phase 25 — Frontend
-**Current Task:** VXC-241 — Investigation and Trace UI
+**Current Task:** VXC-243 — IDE-like Remediation & Verification UI
 **Current Task Status:** IN PROGRESS
 
 ### Completed Tasks
@@ -36,20 +36,20 @@
 - [x] VXC-230 — System Security Hardening
 
 ### In Progress Tasks
-- None
+- [/] VXC-243 — IDE-like Remediation & Verification UI
 
 ### Next Tasks
 - [x] VXC-240 — UI Foundation and Repository Overview
-- [/] VXC-241 — Investigation and Trace UI
-- [ ] VXC-242 — Planning and Approval UI
-- [ ] VXC-243 — IDE-like Remediation & Verification UI
+- [x] VXC-241 — Investigation and Trace UI
+- [x] VXC-242 — Planning and Approval UI
+- [/] VXC-243 — IDE-like Remediation & Verification UI
 - [ ] VXC-250 — Complete E2E Flows (after VXC-243)
 - [ ] VXC-260 — Final Benchmark Execution (after VXC-250)
 - [ ] VXC-270 — Final Polish and Documentation (after VXC-260)
 
 ### Overall Progress
 **24 / 28 phases completed** (Phases 0–24 complete)
-**27 / 34 VXC tasks completed** (79.4% complete)
+**30 / 34 VXC tasks completed** (88.2% complete)
 **Phase 0:** 2/2 tasks complete (100%)  
 **Phase 1:** 2/2 tasks complete (100%)  
 **Phase 2:** 1/1 tasks complete (100%)  
@@ -1179,7 +1179,7 @@ CI:
 
 ## Phase 25 — Frontend
 
-### [ ] VXC-240 — UI Foundation and Repository Overview
+### [x] VXC-240 — UI Foundation and Repository Overview
 Priority: P0
 Phase: 25
 Dependencies: VXC-030, VXC-060
@@ -1192,7 +1192,7 @@ Tasks:
 - Build Landing, Connect Repository, and Repository Overview screens.
 - Connect to backend REST APIs for repository ingestion status.
 
-### [ ] VXC-241 — Investigation and Trace UI
+### [x] VXC-241 — Investigation and Trace UI
 Priority: P0
 Phase: 25
 Dependencies: VXC-100, VXC-120
@@ -1204,7 +1204,7 @@ Tasks:
 - Implement Chat/Q&A interface.
 - Build the Investigation Workspace showing live SSE updates of the agent trace, hypotheses, tool calls, evidence, and findings.
 
-### [ ] VXC-242 — Planning and Approval UI
+### [x] VXC-242 — Planning and Approval UI
 Priority: P0
 Phase: 25
 Dependencies: VXC-150
@@ -1216,7 +1216,7 @@ Tasks:
 - Build the Engineering Plan view (affected files, risks).
 - Add explicit Approve/Reject buttons connected to the API.
 
-### [ ] VXC-243 — IDE-like Remediation & Verification UI
+### [/] VXC-243 — IDE-like Remediation & Verification UI
 Priority: P0
 Phase: 25
 Dependencies: VXC-180, VXC-200
