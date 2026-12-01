@@ -113,3 +113,17 @@ export interface Remediation {
   errorMessage?: string
   rollbackInfo?: string
 }
+
+export interface VerificationResult {
+  id: number
+  status: string
+  intendedFilesModified: boolean
+  unauthorizedFilesDetected: boolean
+  diffMatchesPlan: boolean
+  buildStatus?: string
+  testStatus?: string
+  staticAnalysisStatus?: string
+  unexpectedModifications: boolean
+  repairAttemptCount: number
+  verificationLog?: string
+}
