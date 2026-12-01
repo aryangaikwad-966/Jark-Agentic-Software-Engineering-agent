@@ -27,3 +27,10 @@ export const repositoryApi = {
     }, token),
   status: (id: number, token: string) => request<RepositoryStatus>(`/api/v1/repositories/${id}/status`, {}, token),
 }
+
+export const authApi = {
+  login: (username: string, password: string) => request<{ accessToken: string; userId: number; username: string }>('/api/v1/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  }),
+}

@@ -17,8 +17,10 @@ export function App() {
   const [repositoryId, setRepositoryId] = useState<number>()
   const [repositoryName, setRepositoryName] = useState<string>()
   const [repositoryStatus, setRepositoryStatus] = useState<RepositoryStatus>()
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => localStorage.getItem('jark.theme') === 'light' ? 'light' : 'dark')
   const navigate = (next: Page) => { window.location.hash = next; setPage(next) }
   useEffect(() => { const sync = () => setPage(readPage()); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync) }, [])
+  useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('jark.theme', theme) }, [theme])
   const screen = (() => {
     if (page === 'landing') return <Landing navigate={navigate} />
     if (page === 'connect') return <Connect navigate={navigate} onConnected={(id, name) => { setRepositoryId(id); setRepositoryName(name) }} />
@@ -37,5 +39,5 @@ export function App() {
     const [title, detail] = details[page]
     return <UnavailablePanel title={title} detail={detail} />
   })()
-  return <AppLayout page={page} navigate={navigate} repository={repositoryName}>{screen}</AppLayout>
+  return <AppLayout page={page} navigate={navigate} repository={repositoryName} theme={theme} toggleTheme={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}>{screen}</AppLayout>
 }
