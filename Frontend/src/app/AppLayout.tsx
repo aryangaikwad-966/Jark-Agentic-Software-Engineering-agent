@@ -4,5 +4,5 @@ import { Header } from './Header'
 import { Sidebar } from './Sidebar'
 
 export function AppLayout({ children, page, navigate, repository, theme, toggleTheme }: { children: ReactNode; page: Page; navigate: (page: Page) => void; repository?: string; theme: 'dark' | 'light'; toggleTheme: () => void }) {
-  return <div className="app-shell"><Sidebar page={page} navigate={navigate} /><div className="workspace"><Header repository={repository} theme={theme} toggleTheme={toggleTheme} /><main>{children}</main></div></div>
+  return <div className="app-shell"><Sidebar page={page} navigate={navigate} /><div className="workspace"><Header repository={repository} theme={theme} toggleTheme={toggleTheme} /><main><div className="page-transition" key={page}>{children}</div></main></div></div>
 }
