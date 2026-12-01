@@ -5,9 +5,9 @@ import { animationForState, avatarData, type AvatarEye } from './avatarState'
 const fallbackExpression = avatarData.expressions.neutral
 
 function cssEye(eye: AvatarEye, spacing: number, side: -1 | 1, pointer: { x: number; y: number }) {
-  const left = 50 + side * spacing / 2 + eye.x + pointer.x * 6
-  const top = 50 + eye.y + pointer.y * 5
-  return { '--eye-left': `${left}%`, '--eye-top': `${top}%`, '--eye-width': `${eye.width}px`, '--eye-height': `${Math.max(2, eye.height)}px`, '--eye-rotate': `${eye.angle}deg` } as React.CSSProperties
+  const left = side * spacing / 2 + eye.x + pointer.x * 6
+  const top = eye.y + pointer.y * 5
+  return { '--eye-offset-x': `${left}px`, '--eye-offset-y': `${top}px`, '--eye-width': `${eye.width}px`, '--eye-height': `${Math.max(2, eye.height)}px`, '--eye-rotate': `${eye.angle}deg` } as React.CSSProperties
 }
 
 export function JarkAvatar({ state = 'idle', label = 'Jark is idle' }: { state?: AvatarState; label?: string }) {
@@ -15,13 +15,14 @@ export function JarkAvatar({ state = 'idle', label = 'Jark is idle' }: { state?:
   const [blink, setBlink] = useState(false)
   const [pointer, setPointer] = useState({ x: 0, y: 0 })
   const avatarRef = useRef<HTMLDivElement>(null)
-  const timers = useRef<number[]>([])
+  const sequenceTimers = useRef<number[]>([])
+  const blinkTimers = useRef<number[]>([])
   const animation = animationForState(state)
   const expression = avatarData.expressions[expressionName] ?? fallbackExpression
 
   useEffect(() => {
-    timers.current.forEach(window.clearTimeout)
-    timers.current = []
+    sequenceTimers.current.forEach(window.clearTimeout)
+    sequenceTimers.current = []
     let cancelled = false
     let position = 0
     const play = () => {
@@ -29,25 +30,43 @@ export function JarkAvatar({ state = 'idle', label = 'Jark is idle' }: { state?:
       const step = animation.steps[position % animation.steps.length]
       position += 1
       setExpressionName(step.expression)
-      timers.current.push(window.setTimeout(play, step.holdMs + step.transitionMs))
+      if (animation.playbackMode === 'loop' || position < animation.steps.length) {
+        sequenceTimers.current.push(window.setTimeout(play, step.holdMs + step.transitionMs))
+      }
     }
     play()
-    return () => { cancelled = true; timers.current.forEach(window.clearTimeout); timers.current = [] }
+    return () => { cancelled = true; sequenceTimers.current.forEach(window.clearTimeout); sequenceTimers.current = [] }
   }, [animation, state])
 
   useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
     if (reduced || !animation.blink?.enabled) return
-    let timer = 0
+    blinkTimers.current.forEach(window.clearTimeout)
+    blinkTimers.current = []
     const schedule = () => {
       const { minIntervalMs, maxIntervalMs, durationMs } = animation.blink!
-      timer = window.setTimeout(() => { setBlink(true); window.setTimeout(() => setBlink(false), durationMs); schedule() }, minIntervalMs + Math.random() * (maxIntervalMs - minIntervalMs))
+      blinkTimers.current.push(window.setTimeout(() => {
+        setBlink(true)
+        blinkTimers.current.push(window.setTimeout(() => setBlink(false), durationMs))
+        schedule()
+      }, minIntervalMs + Math.random() * (maxIntervalMs - minIntervalMs)))
     }
-    timer = window.setTimeout(schedule, animation.blink.initialDelayMs)
-    return () => window.clearTimeout(timer)
+    blinkTimers.current.push(window.setTimeout(schedule, animation.blink.initialDelayMs))
+    return () => { blinkTimers.current.forEach(window.clearTimeout); blinkTimers.current = [] }
   }, [animation])
 
-  const bodyStyle = useMemo(() => ({ '--avatar-body': avatarData.colors.body, '--avatar-eye': avatarData.colors.eyes, '--head-x': `${expression.head.x}deg`, '--head-y': `${expression.head.y}deg`, '--head-z': `${expression.head.z}deg`, '--avatar-width': `${avatarData.body.primary.width}px`, '--avatar-height': `${avatarData.body.primary.height}px` } as React.CSSProperties), [expression])
+  const bodyStyle = useMemo(() => ({
+    '--avatar-body': avatarData.colors.body,
+    '--avatar-eye': avatarData.colors.eyes,
+    '--head-x': `${expression.head.x}deg`,
+    '--head-y': `${expression.head.y}deg`,
+    '--head-z': `${expression.head.z}deg`,
+    '--head-perspective': `${expression.perspective * 800}px`,
+    '--avatar-width': `${avatarData.body.primary.width}px`,
+    '--avatar-height': `${avatarData.body.primary.height}px`,
+    '--avatar-depth': `${avatarData.body.primary.depth}px`,
+    '--avatar-roundness': String(avatarData.body.primary.roundness),
+  } as React.CSSProperties), [expression])
   const trackPointer = (event: React.PointerEvent<HTMLDivElement>) => {
     const bounds = avatarRef.current?.getBoundingClientRect()
     if (!bounds) return
