@@ -52,8 +52,8 @@ export const planApi = {
 }
 
 export const approvalApi = {
-  approve: (planId: number, userId: string, token: string) => request<void>(`/api/v1/approvals/approve?planId=${planId}&userId=${userId}`, { method: 'POST' }, token),
-  reject: (planId: number, userId: string, token: string) => request<void>(`/api/v1/approvals/reject?planId=${planId}&userId=${userId}`, { method: 'POST' }, token),
+  approve: (planId: number, token: string) => request<void>(`/api/v1/approvals/approve?planId=${planId}`, { method: 'POST' }, token),
+  reject: (planId: number, token: string) => request<void>(`/api/v1/approvals/reject?planId=${planId}`, { method: 'POST' }, token),
 }
 
 /**

@@ -3,11 +3,16 @@ package com.example.Jark.controller;
 import com.example.Jark.dto.ApiResponse;
 import com.example.Jark.entity.Approval;
 import com.example.Jark.service.ApprovalService;
+import com.example.Jark.service.RepositoryAccessService;
+import com.example.Jark.repository.PlanRepository;
+import com.example.Jark.exception.ResourceNotFoundException;
+import com.example.Jark.security.AuthenticatedUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,12 +28,13 @@ import java.util.List;
 public class ApprovalController {
 
     private final ApprovalService approvalService;
+    private final PlanRepository planRepository;
+    private final RepositoryAccessService repositoryAccessService;
 
     /**
      * Approves an engineering plan.
      *
      * @param planId the plan ID
-     * @param userId the user ID approving the plan
      * @param comments optional user comments
      * @param repositoryContext repository context for verification
      * @param workspaceContext workspace path for verification
@@ -37,10 +43,11 @@ public class ApprovalController {
     @PostMapping("/approve")
     public ResponseEntity<ApiResponse<Approval>> approvePlan(
             @RequestParam Long planId,
-            @RequestParam Long userId,
             @RequestParam(required = false) String comments,
             @RequestParam(required = false) String repositoryContext,
-            @RequestParam(required = false) String workspaceContext) {
+            @RequestParam(required = false) String workspaceContext,
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        Long userId = requirePlanOwner(planId, authenticatedUser);
         
         log.info("POST /api/v1/approvals/approve - planId={}, userId={}", planId, userId);
         
@@ -56,15 +63,15 @@ public class ApprovalController {
      * Rejects an engineering plan.
      *
      * @param planId the plan ID
-     * @param userId the user ID rejecting the plan
      * @param comments user comments explaining the rejection
      * @return the created Approval
      */
     @PostMapping("/reject")
     public ResponseEntity<ApiResponse<Approval>> rejectPlan(
             @RequestParam Long planId,
-            @RequestParam Long userId,
-            @RequestParam(required = false) String comments) {
+            @RequestParam(required = false) String comments,
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        Long userId = requirePlanOwner(planId, authenticatedUser);
         
         log.info("POST /api/v1/approvals/reject - planId={}, userId={}", planId, userId);
         
@@ -169,5 +176,12 @@ public class ApprovalController {
         
         approvalService.markApprovalAsUsed(approvalId);
         return ResponseEntity.ok(ApiResponse.success("Approval marked as used for remediation", null));
+    }
+
+    private Long requirePlanOwner(Long planId, AuthenticatedUser authenticatedUser) {
+        var plan = planRepository.findById(planId)
+                .orElseThrow(() -> new ResourceNotFoundException("Plan", planId));
+        repositoryAccessService.requireOwnedRepository(plan.getFinding().getRepository().getId(), authenticatedUser);
+        return authenticatedUser.id();
     }
 }
