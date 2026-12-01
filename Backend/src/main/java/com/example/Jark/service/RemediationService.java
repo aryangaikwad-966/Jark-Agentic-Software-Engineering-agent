@@ -6,6 +6,13 @@ import com.example.Jark.entity.Remediation;
 import com.example.Jark.repository.PlanRepository;
 import com.example.Jark.repository.RemediationRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.github.javaparser.StaticJavaParser;
+import com.github.javaparser.ast.CompilationUnit;
+import com.github.javaparser.ast.body.MethodDeclaration;
+import org.eclipse.jgit.api.Git;
+import org.eclipse.jgit.diff.DiffEntry;
+import org.eclipse.jgit.diff.DiffFormatter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -14,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.io.ByteArrayOutputStream;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -222,18 +230,37 @@ public class RemediationService {
      * Applies a specific AST modification to a file.
      */
     private void applyAstModification(Path filePath, Plan plan) throws Exception {
-        // Read the file content
-        String content = Files.readString(filePath);
-
-        // Apply transformation based on plan type
-        // For now, this is a placeholder for actual AST modification logic
-        // In a real implementation, this would use JavaParser to modify the AST
-
-        log.debug("Applying AST modification to file: {}", filePath);
-        log.debug("Plan transformation strategy: {}", plan.getTransformationStrategy());
-
-        // Placeholder: no actual modification for now
-        // This will be enhanced with actual AST manipulation logic
+        JsonNode operations = objectMapper.readTree(plan.getProposedChanges()).path("operations");
+        if (!operations.isArray() || operations.isEmpty()) {
+            throw new IllegalStateException("Plan has no deterministic, approved AST operation");
+        }
+        CompilationUnit unit = StaticJavaParser.parse(filePath);
+        boolean changed = false;
+        for (JsonNode operation : operations) {
+            if (!"ADD_METHOD_ANNOTATION".equals(operation.path("type").asText())) {
+                throw new IllegalStateException("Unsupported deterministic operation: " + operation.path("type").asText());
+            }
+            String methodName = operation.path("method").asText();
+            String annotation = operation.path("annotation").asText();
+            if (methodName.isBlank() || !annotation.matches("PreAuthorize\\(\\\"[^\\\"]+\\\"\\)")) {
+                throw new IllegalStateException("Invalid approved PreAuthorize operation");
+            }
+            List<MethodDeclaration> methods = unit.findAll(MethodDeclaration.class).stream()
+                    .filter(method -> method.getNameAsString().equals(methodName)).toList();
+            if (methods.size() != 1) {
+                throw new IllegalStateException("Expected exactly one target method for " + methodName);
+            }
+            MethodDeclaration method = methods.get(0);
+            if (method.getAnnotations().stream().noneMatch(existing -> existing.getNameAsString().equals("PreAuthorize"))) {
+                method.addAnnotation(annotation);
+                unit.addImport("org.springframework.security.access.prepost.PreAuthorize");
+                changed = true;
+            }
+        }
+        if (!changed) {
+            throw new IllegalStateException("Approved operation produced no source change");
+        }
+        Files.writeString(filePath, unit.toString());
     }
 
     /**
@@ -256,9 +283,23 @@ public class RemediationService {
     private String generateDiff(Remediation remediation, String workspacePath) {
         log.info("Generating diff for remediation ID {}", remediation.getId());
 
-        // TODO: Implement actual diff generation using git or similar
-        // For now, return a placeholder
-        return "Diff generation not yet implemented";
+        try (Git git = Git.open(Paths.get(workspacePath).toFile());
+                ByteArrayOutputStream output = new ByteArrayOutputStream();
+                DiffFormatter formatter = new DiffFormatter(output)) {
+            formatter.setRepository(git.getRepository());
+            List<DiffEntry> entries = git.diff().call();
+            for (DiffEntry entry : entries) {
+                formatter.format(entry);
+            }
+            formatter.flush();
+            String diff = output.toString(java.nio.charset.StandardCharsets.UTF_8);
+            if (diff.isBlank()) {
+                throw new IllegalStateException("No diff was produced by remediation");
+            }
+            return diff;
+        } catch (Exception exception) {
+            throw new IllegalStateException("Unable to generate remediation diff", exception);
+        }
     }
 
     /**

@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -257,6 +260,21 @@ public class PlanGenerationService {
         }
 
         changes.put("specificChanges", specificChanges);
+
+        // Executable operations are emitted only when the exact annotation already
+        // appears in approved finding guidance; Jark never guesses authorization roles.
+        List<Map<String, String>> operations = new ArrayList<>();
+        if ("SECURITY".equals(finding.getIssueType()) && finding.getMethodName() != null
+                && !finding.getMethodName().isBlank()) {
+            String source = String.join("\n", Objects.toString(finding.getSuggestedRemediation(), ""),
+                    Objects.toString(finding.getDescription(), ""));
+            Matcher matcher = Pattern.compile("@PreAuthorize\\s*\\((\"[^\"]+\")\\)").matcher(source);
+            if (matcher.find()) {
+                operations.add(Map.of("type", "ADD_METHOD_ANNOTATION", "method", finding.getMethodName(),
+                        "annotation", "PreAuthorize(" + matcher.group(1).trim() + ")"));
+            }
+        }
+        changes.put("operations", operations);
 
         // Location information
         if (finding.getFilePath() != null) {
