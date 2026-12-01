@@ -243,7 +243,7 @@ public class ReportGenerationService {
                         .executionLog(exec.getExecutionLog())
                         .build();
 
-                Optional<VerificationResult> vrOpt = verificationResultRepository.findByExecutionId(exec.getId());
+                Optional<VerificationResult> vrOpt = verificationResultRepository.findTopByExecutionIdOrderByCreatedAtDesc(exec.getId());
                 if (vrOpt.isPresent()) {
                     VerificationResult vr = vrOpt.get();
                     verificationDTO = VerificationDTO.builder()

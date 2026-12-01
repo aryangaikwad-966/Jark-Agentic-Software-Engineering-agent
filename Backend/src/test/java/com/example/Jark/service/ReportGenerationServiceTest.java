@@ -344,7 +344,7 @@ class ReportGenerationServiceTest {
         when(approvalRepository.findByPlanId(1L)).thenReturn(List.of());
         when(remediationRepository.findByPlanId(1L)).thenReturn(List.of());
         when(executionRepository.findByPlanId(1L)).thenReturn(List.of(execution));
-        when(verificationResultRepository.findByExecutionId(1L)).thenReturn(Optional.of(verificationResult));
+        when(verificationResultRepository.findTopByExecutionIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.of(verificationResult));
 
         EngineeringReportDTO report = reportGenerationService.generateReport(1L);
 
@@ -402,7 +402,7 @@ class ReportGenerationServiceTest {
         when(approvalRepository.findByPlanId(1L)).thenReturn(List.of());
         when(remediationRepository.findByPlanId(1L)).thenReturn(List.of());
         when(executionRepository.findByPlanId(1L)).thenReturn(List.of(execution));
-        when(verificationResultRepository.findByExecutionId(1L)).thenReturn(Optional.of(verificationResult));
+        when(verificationResultRepository.findTopByExecutionIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.of(verificationResult));
 
         EngineeringReportDTO report = reportGenerationService.generateReport(1L);
 
