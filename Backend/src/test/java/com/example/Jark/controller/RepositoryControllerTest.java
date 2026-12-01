@@ -2,6 +2,9 @@ package com.example.Jark.controller;
 
 import com.example.Jark.dto.RegisterRepositoryRequest;
 import com.example.Jark.dto.RepositoryResponse;
+import com.example.Jark.security.JwtService;
+import com.example.Jark.service.ExecutionEventService;
+import com.example.Jark.service.RepositoryAccessService;
 import com.example.Jark.service.RepositoryService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -32,6 +35,15 @@ class RepositoryControllerTest {
 
     @MockBean
     private RepositoryService repositoryService;
+
+    @MockBean
+    private RepositoryAccessService repositoryAccessService;
+
+    @MockBean
+    private ExecutionEventService executionEventService;
+
+    @MockBean
+    private JwtService jwtService;
 
     @Test
     void registerRepository_ValidRequest_ShouldReturnCreated() throws Exception {

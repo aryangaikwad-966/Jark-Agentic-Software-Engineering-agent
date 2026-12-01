@@ -2,8 +2,8 @@
 
 ## Current Project Status
 
-**Current Phase:** Phase 25 — Frontend
-**Current Task:** VXC-243 — IDE-like Remediation & Verification UI
+**Current Phase:** Phase 26 — End-to-End Integration
+**Current Task:** VXC-250 — Complete E2E Flows
 **Current Task Status:** IN PROGRESS
 
 ### Completed Tasks
@@ -34,22 +34,26 @@
 - [x] VXC-210 — Report Generation
 - [x] VXC-220 — Telemetry and Metrics
 - [x] VXC-230 — System Security Hardening
+- [x] VXC-240 — UI Foundation and Repository Overview
+- [x] VXC-241 — Investigation and Trace UI
+- [x] VXC-242 — Planning and Approval UI
+- [x] VXC-243 — IDE-like Remediation & Verification UI
 
 ### In Progress Tasks
-- [/] VXC-243 — IDE-like Remediation & Verification UI
+- [/] VXC-250 — Complete E2E Flows
 
 ### Next Tasks
 - [x] VXC-240 — UI Foundation and Repository Overview
 - [x] VXC-241 — Investigation and Trace UI
 - [x] VXC-242 — Planning and Approval UI
-- [/] VXC-243 — IDE-like Remediation & Verification UI
-- [ ] VXC-250 — Complete E2E Flows (after VXC-243)
+- [x] VXC-243 — IDE-like Remediation & Verification UI
+- [/] VXC-250 — Complete E2E Flows (after VXC-243)
 - [ ] VXC-260 — Final Benchmark Execution (after VXC-250)
 - [ ] VXC-270 — Final Polish and Documentation (after VXC-260)
 
 ### Overall Progress
-**24 / 28 phases completed** (Phases 0–24 complete)
-**30 / 34 VXC tasks completed** (88.2% complete)
+**25 / 28 phases completed** (Phases 0–9 and 11–25 complete; Phase 10 optional)
+**31 / 34 VXC tasks completed** (91.2% complete)
 **Phase 0:** 2/2 tasks complete (100%)  
 **Phase 1:** 2/2 tasks complete (100%)  
 **Phase 2:** 1/1 tasks complete (100%)  
@@ -74,6 +78,9 @@
 **Phase 21:** 1/1 tasks complete (100%)
 **Phase 22:** 1/1 tasks complete (100%)
 **Phase 23:** 1/1 tasks complete (100%)
+**Phase 24:** 1/1 tasks complete (100%)
+**Phase 25:** 4/4 tasks complete (100%)
+**Phase 26:** 0/1 tasks complete (0%) — IN PROGRESS
 
 ### Status Rules
 
@@ -105,7 +112,7 @@ The next task is determined from the existing dependency order in TODO.md. Do NO
 | 7 | Hybrid Repository-Aware RAG | COMPLETE |
 | 8 | RAG Evaluation | COMPLETE |
 | 9 | Agent Tools | COMPLETE |
-| 10 | MCP Tool Interface | NOT STARTED (OPTIONAL) |
+| 10 | MCP Tool Interface | COMPLETE (OPTIONAL) |
 | 11 | Adaptive Investigation Agent | COMPLETE |
 | 12 | Agent Evaluation | COMPLETE |
 | 13 | Evidence Engine | COMPLETE |
@@ -118,11 +125,10 @@ The next task is determined from the existing dependency order in TODO.md. Do NO
 | 20 | Limited Repair | COMPLETE |
 | 21 | Rollback | COMPLETE |
 | 22 | Engineering Report | COMPLETE |
-| 22 | Engineering Report | NOT STARTED |
 | 23 | Observability | COMPLETE |
-| 24 | Security Hardening | NOT STARTED |
-| 25 | Frontend (4 tasks) | NOT STARTED |
-| 26 | End-to-End Integration | NOT STARTED |
+| 24 | Security Hardening | COMPLETE |
+| 25 | Frontend (4 tasks) | COMPLETE |
+| 26 | End-to-End Integration | IN PROGRESS |
 | 27 | Final Evaluation | NOT STARTED |
 | 28 | Release Engineering | NOT STARTED |
 
@@ -1216,7 +1222,7 @@ Tasks:
 - Build the Engineering Plan view (affected files, risks).
 - Add explicit Approve/Reject buttons connected to the API.
 
-### [/] VXC-243 — IDE-like Remediation & Verification UI
+### [x] VXC-243 — IDE-like Remediation & Verification UI
 Priority: P0
 Phase: 25
 Dependencies: VXC-180, VXC-200
@@ -1233,7 +1239,7 @@ Tasks:
 
 ## Phase 26 — End-to-End Integration
 
-### [ ] VXC-250 — Complete E2E Flows
+### [/] VXC-250 — Complete E2E Flows
 Priority: P0
 Phase: 26
 Dependencies: VXC-243

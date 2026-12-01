@@ -4,13 +4,17 @@ import com.example.Jark.dto.ApiResponse;
 import com.example.Jark.dto.RegisterRepositoryRequest;
 import com.example.Jark.dto.RepositoryResponse;
 import com.example.Jark.dto.RepositoryStatusResponse;
+import com.example.Jark.service.ExecutionEventService;
+import com.example.Jark.service.RepositoryAccessService;
 import com.example.Jark.service.RepositoryService;
 import com.example.Jark.security.AuthenticatedUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import java.util.List;
@@ -21,6 +25,8 @@ import java.util.List;
 public class RepositoryController {
 
     private final RepositoryService repositoryService;
+    private final RepositoryAccessService repositoryAccessService;
+    private final ExecutionEventService executionEventService;
 
     @PostMapping
     public ResponseEntity<ApiResponse<RepositoryResponse>> registerRepository(
@@ -64,6 +70,14 @@ public class RepositoryController {
         
         RepositoryStatusResponse status = repositoryService.getRepositoryStatus(id, requireUser(authenticatedUser));
         return ResponseEntity.ok(ApiResponse.success(status));
+    }
+
+    @GetMapping(value = "/{id}/execution/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter executionEvents(
+            @PathVariable Long id,
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        repositoryAccessService.requireOwnedRepository(id, authenticatedUser);
+        return executionEventService.subscribe(id);
     }
 
     @DeleteMapping("/{id}")

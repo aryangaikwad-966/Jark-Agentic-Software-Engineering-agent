@@ -76,6 +76,7 @@ public class VerificationService {
         VerificationResult result = new VerificationResult();
         // Note: Execution entity is created separately, not linked to Remediation
         // result.setExecution() will be set when Execution is created
+        result.setRemediation(remediation);
         result.setStatus(STATUS_PENDING);
 
         VerificationResult savedResult = verificationResultRepository.save(result);
@@ -411,6 +412,6 @@ public class VerificationService {
      */
     @Transactional(readOnly = true)
     public VerificationResult getVerificationResultByExecutionId(Long executionId) {
-        return verificationResultRepository.findByExecutionId(executionId).orElse(null);
+        return verificationResultRepository.findTopByExecutionIdOrderByCreatedAtDesc(executionId).orElse(null);
     }
 }

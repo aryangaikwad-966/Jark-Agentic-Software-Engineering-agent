@@ -36,6 +36,10 @@ public class VerificationResult {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "execution_id")
     private Execution execution;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "remediation_id")
+    private Remediation remediation;
     
     /**
      * Gate 1: Intended files were modified

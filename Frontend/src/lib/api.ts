@@ -1,4 +1,4 @@
-import type { AgentTrace, ApiEnvelope, ApiFinding, EngineeringPlan, EngineeringReport, InvestigationSummary, Remediation, RepositoryStatus, VerificationResult } from './types'
+import type { AgentTrace, ApiEnvelope, ApiFinding, EngineeringPlan, EngineeringReport, ExecutionEventPayload, InvestigationSummary, Remediation, RepositoryStatus, VerificationResult } from './types'
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
 
@@ -61,6 +61,7 @@ export const remediationApi = {
   list: (repositoryId: number, planId: number, token: string) => request<Remediation[]>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations`, {}, token),
   start: (repositoryId: number, planId: number, token: string) => request<Remediation>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations`, { method: 'POST' }, token),
   verification: (repositoryId: number, planId: number, remediationId: number, token: string) => request<VerificationResult>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations/${remediationId}/verification`, {}, token),
+  repair: (repositoryId: number, planId: number, remediationId: number, verificationId: number, token: string) => request<VerificationResult>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations/${remediationId}/verification/${verificationId}/repair`, { method: 'POST' }, token),
   rollback: (repositoryId: number, planId: number, remediationId: number, token: string) => request<Remediation>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations/${remediationId}/rollback`, { method: 'POST' }, token),
 }
 
@@ -72,6 +73,51 @@ export const reportApi = {
  * Fetch-based SSE accepts the bearer header that EventSource cannot send.
  * It returns an abort function and never places JWTs in a URL.
  */
+export function subscribeToExecutionEvents(
+  repositoryId: number,
+  token: string,
+  handlers: {
+    remediation: (remediation: Remediation) => void
+    verification: (verification: VerificationResult) => void
+    status: (status: string) => void
+    error: (message: string) => void
+  },
+) {
+  const controller = new AbortController()
+  void (async () => {
+    try {
+      const response = await fetch(`${baseUrl}/api/v1/repositories/${repositoryId}/execution/events`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' },
+        signal: controller.signal,
+      })
+      if (!response.ok || !response.body) throw new Error('Unable to connect to execution events.')
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let pending = ''
+      while (!controller.signal.aborted) {
+        const chunk = await reader.read()
+        if (chunk.done) break
+        pending += decoder.decode(chunk.value, { stream: true })
+        const events = pending.split('\n\n')
+        pending = events.pop() ?? ''
+        for (const event of events) {
+          const name = event.match(/^event: ?(.+)$/m)?.[1]
+          const rawData = event.match(/^data: ?(.+)$/m)?.[1]
+          if (!name || !rawData) continue
+          const payload = JSON.parse(rawData) as ExecutionEventPayload
+          if (name === 'remediation' && payload.remediation) handlers.remediation(payload.remediation)
+          if (name === 'verification' && payload.verification) handlers.verification(payload.verification)
+          if (name === 'status' && payload.status) handlers.status(payload.status)
+          if (name === 'error') handlers.error(payload.message ?? 'Execution stream disconnected.')
+        }
+      }
+    } catch (reason) {
+      if (!controller.signal.aborted) handlers.error(reason instanceof Error ? reason.message : 'Execution stream disconnected.')
+    }
+  })()
+  return () => controller.abort()
+}
+
 export function subscribeToInvestigationEvents(repositoryId: number, token: string, onTrace: (trace: AgentTrace) => void, onStatus: (status: string) => void, onError: (message: string) => void) {
   const controller = new AbortController()
   void (async () => {

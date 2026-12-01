@@ -220,6 +220,10 @@ public class RepairLoopService {
                     remediation.getId(),
                     getContainerId(verificationResult),
                     workspacePath);
+            if (verificationResult.getExecution() != null) {
+                newResult.setExecution(verificationResult.getExecution());
+                verificationResultRepository.save(newResult);
+            }
 
             if (VerificationService.STATUS_PASSED.equals(newResult.getStatus())) {
                 log.info("Repair attempt #{} SUCCEEDED for verification result {}", attemptNumber, verificationResultId);
