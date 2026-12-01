@@ -127,3 +127,22 @@ export interface VerificationResult {
   repairAttemptCount: number
   verificationLog?: string
 }
+
+export interface InvestigationSummary {
+  id: number
+  repositoryId: number
+  title: string
+  status: string
+  startedAt: string
+  completedAt?: string
+}
+
+export interface EngineeringReport {
+  reportId: string
+  investigationId: number
+  repositoryName: string
+  generatedAt: string
+  overallStatus: string
+  executiveSummary: string
+  markdownReport: string
+}

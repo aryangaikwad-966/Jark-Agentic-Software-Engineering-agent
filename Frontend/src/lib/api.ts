@@ -1,4 +1,4 @@
-import type { AgentTrace, ApiEnvelope, ApiFinding, EngineeringPlan, Remediation, RepositoryStatus, VerificationResult } from './types'
+import type { AgentTrace, ApiEnvelope, ApiFinding, EngineeringPlan, EngineeringReport, InvestigationSummary, Remediation, RepositoryStatus, VerificationResult } from './types'
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
 
@@ -40,6 +40,7 @@ export const investigationApi = {
     method: 'POST',
     body: JSON.stringify({ request: prompt }),
   }, token),
+  list: (repositoryId: number, token: string) => request<InvestigationSummary[]>(`/api/v1/repositories/${repositoryId}/investigations`, {}, token),
 }
 
 export const findingApi = {
@@ -60,6 +61,10 @@ export const remediationApi = {
   list: (repositoryId: number, planId: number, token: string) => request<Remediation[]>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations`, {}, token),
   start: (repositoryId: number, planId: number, token: string) => request<Remediation>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations`, { method: 'POST' }, token),
   verification: (repositoryId: number, planId: number, remediationId: number, token: string) => request<VerificationResult>(`/api/v1/repositories/${repositoryId}/plans/${planId}/remediations/${remediationId}/verification`, {}, token),
+}
+
+export const reportApi = {
+  get: (repositoryId: number, investigationId: number, token: string) => request<EngineeringReport>(`/api/v1/repositories/${repositoryId}/investigations/${investigationId}/report`, {}, token),
 }
 
 /**

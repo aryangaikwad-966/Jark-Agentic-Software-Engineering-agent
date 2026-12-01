@@ -7,6 +7,7 @@ import { Landing } from '../features/landing/Landing'
 import { Overview } from '../features/overview/Overview'
 import { Plans } from '../features/plans/Plans'
 import { Execution } from '../features/execution/Execution'
+import { Reports } from '../features/reports/Reports'
 import { UnavailablePanel } from '../design/UnavailablePanel'
 import type { Page, RepositoryStatus } from '../lib/types'
 import { AppLayout } from './AppLayout'
@@ -32,9 +33,9 @@ export function App() {
     if (page === 'findings') return <Findings repositoryId={repositoryId} />
     if (page === 'plans') return <Plans repositoryId={repositoryId} />
     if (page === 'execution') return <Execution repositoryId={repositoryId} />
-    const details: Record<Exclude<Page, 'landing' | 'connect' | 'analysis' | 'overview' | 'investigate' | 'findings' | 'plans' | 'execution'>, [string, string]> = {
+    if (page === 'reports') return <Reports repositoryId={repositoryId} />
+    const details: Record<Exclude<Page, 'landing' | 'connect' | 'analysis' | 'overview' | 'investigate' | 'findings' | 'plans' | 'execution' | 'reports'>, [string, string]> = {
       verification: ['Verification', 'Verified is reserved for API-backed build, test, static-analysis, and scope evidence.'],
-      reports: ['Reports', 'Engineering reports will appear when report retrieval is available to the browser.'],
       history: ['History', 'Previous sessions will be shown when a history API is available.'],
       settings: ['Settings', 'Theme and local display preferences will be available here; backend agent settings are not exposed yet.'],
     }
