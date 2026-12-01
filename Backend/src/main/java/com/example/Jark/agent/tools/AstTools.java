@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import com.example.Jark.dto.index.RepositoryIndex;
 import com.example.Jark.dto.index.StructuralQueryResult;
 import com.example.Jark.service.RepositoryIndexService;
+import com.example.Jark.service.RepositoryIndexProvider;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 public class AstTools {
 
     private final RepositoryIndexService repositoryIndexService;
+    private final RepositoryIndexProvider repositoryIndexProvider;
 
     /**
      * Tool function to find a class by name in the repository.
@@ -117,9 +119,7 @@ public class AstTools {
     }
 
     private RepositoryIndex getRepositoryIndex(Long repositoryId) {
-        // In a real implementation, this would load the index from a cache or database
-        // For now, we'll throw an exception indicating this needs to be implemented
-        throw new UnsupportedOperationException("Repository index loading not yet implemented. Need to integrate with repository indexing service.");
+        return repositoryIndexProvider.load(repositoryId);
     }
 
     // Request/Response DTOs for tool functions
