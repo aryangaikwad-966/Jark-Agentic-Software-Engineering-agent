@@ -5,6 +5,7 @@ import { Findings } from '../features/findings/Findings'
 import { Investigate } from '../features/investigate/Investigate'
 import { Landing } from '../features/landing/Landing'
 import { Overview } from '../features/overview/Overview'
+import { Plans } from '../features/plans/Plans'
 import { UnavailablePanel } from '../design/UnavailablePanel'
 import type { Page, RepositoryStatus } from '../lib/types'
 import { AppLayout } from './AppLayout'
@@ -27,9 +28,9 @@ export function App() {
     if (page === 'analysis') return <Analysis repositoryId={repositoryId} navigate={navigate} onReady={(status) => { setRepositoryStatus(status); setRepositoryName(status.name); navigate('overview') }} />
     if (page === 'overview') return <Overview repository={repositoryStatus} navigate={navigate} />
     if (page === 'investigate') return <Investigate repositoryId={repositoryId} />
-    if (page === 'findings') return <Findings />
-    const details: Record<Exclude<Page, 'landing' | 'connect' | 'analysis' | 'overview' | 'investigate' | 'findings'>, [string, string]> = {
-      plans: ['Plans', 'Engineering plans will appear when the backend exposes confirmed findings and plan retrieval.'],
+    if (page === 'findings') return <Findings repositoryId={repositoryId} />
+    if (page === 'plans') return <Plans repositoryId={repositoryId} />
+    const details: Record<Exclude<Page, 'landing' | 'connect' | 'analysis' | 'overview' | 'investigate' | 'findings' | 'plans'>, [string, string]> = {
       execution: ['Execution', 'Live remediation execution, diffs, and rollback streams require their API and SSE contracts.'],
       verification: ['Verification', 'Verified is reserved for API-backed build, test, static-analysis, and scope evidence.'],
       reports: ['Reports', 'Engineering reports will appear when report retrieval is available to the browser.'],

@@ -1,4 +1,4 @@
-import type { AgentTrace, ApiEnvelope, RepositoryStatus } from './types'
+import type { AgentTrace, ApiEnvelope, ApiFinding, EngineeringPlan, RepositoryStatus } from './types'
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
 
@@ -40,6 +40,20 @@ export const investigationApi = {
     method: 'POST',
     body: JSON.stringify({ request: prompt }),
   }, token),
+}
+
+export const findingApi = {
+  list: (repositoryId: number, token: string) => request<ApiFinding[]>(`/api/v1/repositories/${repositoryId}/findings`, {}, token),
+}
+
+export const planApi = {
+  list: (repositoryId: number, token: string) => request<EngineeringPlan[]>(`/api/v1/repositories/${repositoryId}/plans`, {}, token),
+  generate: (repositoryId: number, findingId: number, token: string) => request<EngineeringPlan>(`/api/v1/repositories/${repositoryId}/plans/findings/${findingId}`, { method: 'POST' }, token),
+}
+
+export const approvalApi = {
+  approve: (planId: number, userId: string, token: string) => request<void>(`/api/v1/approvals/approve?planId=${planId}&userId=${userId}`, { method: 'POST' }, token),
+  reject: (planId: number, userId: string, token: string) => request<void>(`/api/v1/approvals/reject?planId=${planId}&userId=${userId}`, { method: 'POST' }, token),
 }
 
 /**

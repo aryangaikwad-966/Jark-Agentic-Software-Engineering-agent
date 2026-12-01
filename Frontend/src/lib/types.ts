@@ -73,3 +73,31 @@ export interface AgentTrace {
   observation?: string
   timestamp: string
 }
+
+export interface ApiFinding {
+  id: number
+  issueType: string
+  severity: FindingSeverity | 'CRITICAL'
+  title: string
+  description: string
+  filePath: string
+  lineRange?: string
+  validationStatus: string
+  suggestedRemediation?: string
+}
+
+export interface EngineeringPlan {
+  id: number
+  findingId: number
+  investigationId: number
+  title: string
+  description: string
+  rootCause?: string
+  affectedFiles?: string
+  proposedChanges?: string
+  risk?: string
+  verificationStrategy?: string
+  rollbackStrategy?: string
+  scopeBoundaries?: string
+  status: string
+}
