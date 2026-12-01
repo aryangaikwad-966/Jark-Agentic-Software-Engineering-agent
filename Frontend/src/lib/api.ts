@@ -1,4 +1,4 @@
-import type { ApiEnvelope, RepositoryStatus } from './types'
+import type { AgentTrace, ApiEnvelope, RepositoryStatus } from './types'
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
 
@@ -33,4 +33,45 @@ export const authApi = {
     method: 'POST',
     body: JSON.stringify({ username, password }),
   }),
+}
+
+export const investigationApi = {
+  start: (repositoryId: number, prompt: string, token: string) => request<void>(`/api/v1/repositories/${repositoryId}/investigations`, {
+    method: 'POST',
+    body: JSON.stringify({ request: prompt }),
+  }, token),
+}
+
+/**
+ * Fetch-based SSE accepts the bearer header that EventSource cannot send.
+ * It returns an abort function and never places JWTs in a URL.
+ */
+export function subscribeToInvestigationEvents(repositoryId: number, token: string, onTrace: (trace: AgentTrace) => void, onStatus: (status: string) => void, onError: (message: string) => void) {
+  const controller = new AbortController()
+  void (async () => {
+    try {
+      const response = await fetch(`${baseUrl}/api/v1/repositories/${repositoryId}/investigations/events`, { headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' }, signal: controller.signal })
+      if (!response.ok || !response.body) throw new Error('Unable to connect to investigation events.')
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let pending = ''
+      while (!controller.signal.aborted) {
+        const chunk = await reader.read()
+        if (chunk.done) break
+        pending += decoder.decode(chunk.value, { stream: true })
+        const events = pending.split('\n\n')
+        pending = events.pop() ?? ''
+        for (const event of events) {
+          const name = event.match(/^event: ?(.+)$/m)?.[1]
+          const rawData = event.match(/^data: ?(.+)$/m)?.[1]
+          if (!name || !rawData) continue
+          if (name === 'trace') onTrace(JSON.parse(rawData) as AgentTrace)
+          if (name === 'status') onStatus((JSON.parse(rawData) as { status: string }).status)
+        }
+      }
+    } catch (reason) {
+      if (!controller.signal.aborted) onError(reason instanceof Error ? reason.message : 'Investigation stream disconnected.')
+    }
+  })()
+  return () => controller.abort()
 }

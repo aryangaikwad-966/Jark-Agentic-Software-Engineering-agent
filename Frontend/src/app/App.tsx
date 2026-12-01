@@ -26,7 +26,7 @@ export function App() {
     if (page === 'connect') return <Connect navigate={navigate} onConnected={(id, name) => { setRepositoryId(id); setRepositoryName(name) }} />
     if (page === 'analysis') return <Analysis repositoryId={repositoryId} navigate={navigate} onReady={(status) => { setRepositoryStatus(status); setRepositoryName(status.name); navigate('overview') }} />
     if (page === 'overview') return <Overview repository={repositoryStatus} navigate={navigate} />
-    if (page === 'investigate') return <Investigate />
+    if (page === 'investigate') return <Investigate repositoryId={repositoryId} />
     if (page === 'findings') return <Findings />
     const details: Record<Exclude<Page, 'landing' | 'connect' | 'analysis' | 'overview' | 'investigate' | 'findings'>, [string, string]> = {
       plans: ['Plans', 'Engineering plans will appear when the backend exposes confirmed findings and plan retrieval.'],

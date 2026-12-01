@@ -23,6 +23,8 @@ import com.example.Jark.evidence.model.EvidenceItem;
 import com.example.Jark.evidence.model.LineRange;
 import com.example.Jark.evidence.model.StructuredFinding;
 import com.example.Jark.evidence.service.EvidenceEngine;
+import com.example.Jark.dto.investigation.AgentTraceResponse;
+import com.example.Jark.service.InvestigationEventService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -49,6 +51,7 @@ public class InvestigationAgentService {
     private final EvidenceEngine evidenceEngine;
     private final ObjectMapper objectMapper;
     private final com.example.Jark.service.MetricsService metricsService;
+    private final InvestigationEventService investigationEventService;
 
     /**
      * Orchestrates the complete investigation workflow.
@@ -66,6 +69,7 @@ public class InvestigationAgentService {
         // Step 2: Reject OUT_OF_SCOPE requests immediately
         if (classification == RequestClassification.OUT_OF_SCOPE) {
             Investigation investigation = createInvestigation(repositoryId, userRequest, "REJECTED_OUT_OF_SCOPE");
+            investigationEventService.publishStatus(repositoryId, investigation.getId(), investigation.getStatus());
             persistTrace(investigation, "CLASSIFICATION", "Request rejected as out of scope", 
                     Map.of("request", userRequest), Map.of("classification", classification.toString()));
             return investigation;
@@ -73,6 +77,7 @@ public class InvestigationAgentService {
         
         // Step 3: Create investigation record
         Investigation investigation = createInvestigation(repositoryId, userRequest, "IN_PROGRESS");
+        investigationEventService.publishStatus(repositoryId, investigation.getId(), investigation.getStatus());
         persistTrace(investigation, "CLASSIFICATION", "Request classified", 
                     Map.of("request", userRequest), Map.of("classification", classification.toString()));
         
@@ -96,6 +101,7 @@ public class InvestigationAgentService {
         }
         
         investigationRepository.save(investigation);
+        investigationEventService.publishStatus(repositoryId, investigation.getId(), investigation.getStatus());
         log.info("Investigation {} completed with status: {}", investigation.getId(), investigation.getStatus());
 
         long duration = System.currentTimeMillis() - startTime;
@@ -331,7 +337,9 @@ public class InvestigationAgentService {
             trace.setStepDescription(stepDescription);
             trace.setInputData(inputData != null ? objectMapper.writeValueAsString(inputData) : null);
             trace.setOutputData(outputData != null ? objectMapper.writeValueAsString(outputData) : null);
-            agentTraceRepository.save(trace);
+            AgentTrace persisted = agentTraceRepository.save(trace);
+            investigationEventService.publishTrace(
+                    investigation.getRepository().getId(), AgentTraceResponse.from(persisted));
         } catch (Exception e) {
             log.error("Failed to persist agent trace", e);
         }

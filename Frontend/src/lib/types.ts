@@ -65,3 +65,11 @@ export interface ApiEnvelope<T> {
   data?: T
   errors?: Array<{ field?: string; message: string }>
 }
+
+export interface AgentTrace {
+  id: number
+  stepType: string
+  description: string
+  observation?: string
+  timestamp: string
+}
