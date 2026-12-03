@@ -2,8 +2,8 @@
 
 ## Current Project Status
 
-**Current Phase:** Phase 26 — End-to-End Integration
-**Current Task:** VXC-250 — Complete E2E Flows
+**Current Phase:** Phase 27 — Final Evaluation
+**Current Task:** VXC-260 — Final Benchmark Execution
 **Current Task Status:** IN PROGRESS
 
 ### Completed Tasks
@@ -38,22 +38,23 @@
 - [x] VXC-241 — Investigation and Trace UI
 - [x] VXC-242 — Planning and Approval UI
 - [x] VXC-243 — IDE-like Remediation & Verification UI
+- [x] VXC-250 — Complete E2E Flows
 
 ### In Progress Tasks
-- [/] VXC-250 — Complete E2E Flows
+- [/] VXC-260 — Final Benchmark Execution
 
 ### Next Tasks
 - [x] VXC-240 — UI Foundation and Repository Overview
 - [x] VXC-241 — Investigation and Trace UI
 - [x] VXC-242 — Planning and Approval UI
 - [x] VXC-243 — IDE-like Remediation & Verification UI
-- [/] VXC-250 — Complete E2E Flows (after VXC-243)
-- [ ] VXC-260 — Final Benchmark Execution (after VXC-250)
+- [x] VXC-250 — Complete E2E Flows (after VXC-243)
+- [/] VXC-260 — Final Benchmark Execution (after VXC-250)
 - [ ] VXC-270 — Final Polish and Documentation (after VXC-260)
 
 ### Overall Progress
-**25 / 28 phases completed** (Phases 0–9 and 11–25 complete; Phase 10 optional)
-**31 / 34 VXC tasks completed** (91.2% complete)
+**26 / 28 phases completed** (Phases 0–9 and 11–26 complete; Phase 10 optional)
+**32 / 34 VXC tasks completed** (94.1% complete)
 **Phase 0:** 2/2 tasks complete (100%)  
 **Phase 1:** 2/2 tasks complete (100%)  
 **Phase 2:** 1/1 tasks complete (100%)  
@@ -80,7 +81,9 @@
 **Phase 23:** 1/1 tasks complete (100%)
 **Phase 24:** 1/1 tasks complete (100%)
 **Phase 25:** 4/4 tasks complete (100%)
-**Phase 26:** 0/1 tasks complete (0%) — IN PROGRESS
+**Phase 26:** 1/1 tasks complete (100%)
+**Phase 27:** 0/1 tasks complete (0%) — IN PROGRESS
+**Phase 28:** 0/1 tasks complete (0%)
 
 ### Status Rules
 
@@ -1239,7 +1242,7 @@ Tasks:
 
 ## Phase 26 — End-to-End Integration
 
-### [/] VXC-250 — Complete E2E Flows
+### [x] VXC-250 — Complete E2E Flows
 Priority: P0
 Phase: 26
 Dependencies: VXC-243
@@ -1268,11 +1271,17 @@ Tests:
 CI:
 - E2E tests run on release branches.
 
+Completion notes:
+- Playwright suite lives in `Frontend/e2e/` (`flows-a-b-g.spec.ts`, `flows-c-f.spec.ts`) with an in-memory API mock in `Frontend/e2e/mockApi.ts`; run via `npm run test:e2e`.
+- Flows A–G are covered as UI click-through specs against the mocked backend contract; backend integration behavior remains covered by the Backend test suite.
+- The `frontend-e2e` GitHub Actions job runs the suite on pushes/PRs to `main`, `develop`, and `release/**`.
+- Fixed `src/lib/api.ts` so void (`data`-less) success envelopes no longer throw, which previously broke `investigationApi.start`.
+
 ---
 
 ## Phase 27 — Final Evaluation
 
-### [ ] VXC-260 — Final Benchmark Execution
+### [/] VXC-260 — Final Benchmark Execution
 Priority: P1
 Phase: 27
 Dependencies: VXC-250
