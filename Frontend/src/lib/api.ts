@@ -13,10 +13,10 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
     },
   })
   const body = (await response.json()) as ApiEnvelope<T>
-  if (!response.ok || !body.success || body.data === undefined) {
+  if (!response.ok || body.success === false) {
     throw new Error(body.message ?? 'The request could not be completed.')
   }
-  return body.data
+  return body.data as T
 }
 
 export const repositoryApi = {
