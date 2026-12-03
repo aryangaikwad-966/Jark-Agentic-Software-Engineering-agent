@@ -1298,6 +1298,14 @@ Tasks:
 Deliverables:
 - Comprehensive Evaluation Report.
 
+Progress notes:
+- Investigation metrics already existed via `AgentBenchmarkRunner` + `AgentEvaluationMetrics` (precision/recall/F1, evidence validity, tool calls, success rate, latency) and `RetrievalEvaluationService` (Recall@K, Precision@K, MRR, NDCG@K).
+- Remediation metrics were missing; implemented `com.example.Jark.evaluation.remediation` (`RemediationBenchmarkRunner`, `RemediationEvaluationMetrics`, `RemediationEvaluationReport`, `RemediationCaseResult`) computing all seven required rates from persisted `Remediation`/`VerificationResult` rows, including a plan-level fallback for pre-V16 verification rows (`VerificationResultRepository.findLatestByPlanId`).
+- Exposed `GET /api/v1/repositories/{repositoryId}/evaluations/remediation` (JSON or `?format=markdown`) behind repository-ownership checks.
+- Wrote `Docs/evaluation-report.md` — metric definitions, datasets, and run commands for both capabilities.
+- Verified: `RemediationBenchmarkRunnerTest` (3 tests) passes; full unit suite 328 tests, only failures are `UserRepositoryTest` @DataJpaTest cases requiring Docker/Testcontainers (unavailable locally, pre-existing).
+- REMAINING: live benchmark numbers require Docker (Testcontainers MySQL + sandbox), Ollama LLM, and indexed fixture repos. Run the commands in `Docs/evaluation-report.md` §4 and record outputs in release notes.
+
 ---
 
 ## Phase 28 — Release Engineering
