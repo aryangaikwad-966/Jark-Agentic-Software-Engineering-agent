@@ -44,3 +44,5 @@
 .status-rejected{color:#ff7b72}
 .status-challenged,.status-needs_more_investigation{color:var(--warning,#d29922)}
 .challenge-line{margin:6px 0 0;font-size:13px;color:var(--text-secondary)}
+.evidence-list{margin:8px 0 0;padding-left:18px;font-size:12px;color:var(--text-secondary)}
+.evidence-list li{margin:4px 0;word-break:break-word}

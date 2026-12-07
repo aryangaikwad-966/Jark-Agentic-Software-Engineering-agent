@@ -7,9 +7,7 @@ import com.example.Jark.repository.PlanRepository;
 import com.example.Jark.repository.RemediationRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.github.javaparser.StaticJavaParser;
-import com.github.javaparser.ast.CompilationUnit;
-import com.github.javaparser.ast.body.MethodDeclaration;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -234,36 +232,7 @@ public class RemediationService {
      */
     private void applyAstModification(Path filePath, Plan plan) throws Exception {
         JsonNode operations = objectMapper.readTree(plan.getProposedChanges()).path("operations");
-        if (!operations.isArray() || operations.isEmpty()) {
-            throw new IllegalStateException("Plan has no deterministic, approved AST operation");
-        }
-        CompilationUnit unit = StaticJavaParser.parse(filePath);
-        boolean changed = false;
-        for (JsonNode operation : operations) {
-            if (!"ADD_METHOD_ANNOTATION".equals(operation.path("type").asText())) {
-                throw new IllegalStateException("Unsupported deterministic operation: " + operation.path("type").asText());
-            }
-            String methodName = operation.path("method").asText();
-            String annotation = operation.path("annotation").asText();
-            if (methodName.isBlank() || !annotation.matches("PreAuthorize\\(\\\"[^\\\"]+\\\"\\)")) {
-                throw new IllegalStateException("Invalid approved PreAuthorize operation");
-            }
-            List<MethodDeclaration> methods = unit.findAll(MethodDeclaration.class).stream()
-                    .filter(method -> method.getNameAsString().equals(methodName)).toList();
-            if (methods.size() != 1) {
-                throw new IllegalStateException("Expected exactly one target method for " + methodName);
-            }
-            MethodDeclaration method = methods.get(0);
-            if (method.getAnnotations().stream().noneMatch(existing -> existing.getNameAsString().equals("PreAuthorize"))) {
-                method.addAnnotation(annotation);
-                unit.addImport("org.springframework.security.access.prepost.PreAuthorize");
-                changed = true;
-            }
-        }
-        if (!changed) {
-            throw new IllegalStateException("Approved operation produced no source change");
-        }
-        Files.writeString(filePath, unit.toString());
+        AstAnnotationOperations.apply(filePath, operations);
     }
 
     /**

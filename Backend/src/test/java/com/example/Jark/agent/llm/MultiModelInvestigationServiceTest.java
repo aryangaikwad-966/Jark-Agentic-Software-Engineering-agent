@@ -28,6 +28,7 @@ import com.example.Jark.entity.Investigation;
 import com.example.Jark.entity.ModelExecution;
 import com.example.Jark.repository.AgentTraceRepository;
 import com.example.Jark.repository.ChallengeResultRepository;
+import com.example.Jark.repository.HypothesisEvidenceRepository;
 import com.example.Jark.repository.HypothesisRepository;
 import com.example.Jark.repository.ModelExecutionRepository;
 import com.example.Jark.service.InvestigationEventService;
@@ -45,6 +46,7 @@ class MultiModelInvestigationServiceTest {
     private ModelRegistry registry;
     private ModelExecutionService executionService;
     private HypothesisRepository hypothesisRepository;
+    private HypothesisEvidenceRepository hypothesisEvidenceRepository;
     private ChallengeResultRepository challengeResultRepository;
     private ModelExecutionRepository modelExecutionRepository;
     private MultiModelInvestigationService service;
@@ -54,6 +56,7 @@ class MultiModelInvestigationServiceTest {
     void setUp() {
         properties = new LlmProperties();
         hypothesisRepository = mock(HypothesisRepository.class);
+        hypothesisEvidenceRepository = mock(HypothesisEvidenceRepository.class);
         challengeResultRepository = mock(ChallengeResultRepository.class);
         modelExecutionRepository = mock(ModelExecutionRepository.class);
         AgentTraceRepository traceRepository = mock(AgentTraceRepository.class);
@@ -78,7 +81,8 @@ class MultiModelInvestigationServiceTest {
         executionService = new ModelExecutionService(registry);
         service = new MultiModelInvestigationService(
                 registry, executionService, toolExecutor,
-                hypothesisRepository, challengeResultRepository, modelExecutionRepository,
+                hypothesisRepository, hypothesisEvidenceRepository,
+                challengeResultRepository, modelExecutionRepository,
                 traceRepository, eventService, ragService, new ObjectMapper());
 
         CodeRepository repo = new CodeRepository();
@@ -132,7 +136,8 @@ class MultiModelInvestigationServiceTest {
         when(traceRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         service = new MultiModelInvestigationService(
                 registry, executionService, mock(InvestigationToolExecutor.class),
-                hypothesisRepository, challengeResultRepository, modelExecutionRepository,
+                hypothesisRepository, hypothesisEvidenceRepository,
+                challengeResultRepository, modelExecutionRepository,
                 traceRepository, mock(InvestigationEventService.class),
                 mock(RagService.class), new ObjectMapper());
         when(hypothesisRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -166,7 +171,7 @@ class MultiModelInvestigationServiceTest {
         executionService = new ModelExecutionService(registry);
         service = new MultiModelInvestigationService(registry, executionService,
                 mock(InvestigationToolExecutor.class), hypothesisRepository,
-                challengeResultRepository, modelExecutionRepository,
+                hypothesisEvidenceRepository, challengeResultRepository, modelExecutionRepository,
                 mock(AgentTraceRepository.class), mock(InvestigationEventService.class),
                 mock(RagService.class), new ObjectMapper());
 

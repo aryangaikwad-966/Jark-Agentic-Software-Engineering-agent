@@ -217,7 +217,9 @@ jark:
 ```
 
 With an empty `models` list the stage is skipped. Results are persisted
-(`model_executions`, `hypotheses`, `challenge_results`), streamed as agent
+(`model_executions`, `hypotheses`, `challenge_results`,
+`hypothesis_evidence` — deterministic tool output collected on each
+hypothesis's behalf during falsification), streamed as agent
 traces, and exposed at
 `GET /api/v1/repositories/{id}/investigations/{iid}/analysis`.
 The 16-scenario comparison dataset lives at

@@ -6,6 +6,7 @@ import java.util.Map;
 
 import com.example.Jark.entity.ChallengeResult;
 import com.example.Jark.entity.Hypothesis;
+import com.example.Jark.entity.HypothesisEvidence;
 import com.example.Jark.entity.ModelExecution;
 
 /**
@@ -27,12 +28,34 @@ public record InvestigationAnalysisResponse(
             Double confidence,
             Map<String, Object> diagnosis,
             List<Map<String, Object>> proposals,
+            List<EvidenceView> evidence,
             LocalDateTime createdAt
     ) {
-        public static HypothesisView from(Hypothesis h) {
+        public static HypothesisView from(Hypothesis h, List<HypothesisEvidence> evidence) {
             return new HypothesisView(h.getId(), h.getHypothesisKey(), h.getOriginModelId(),
                     h.getOriginModelName(), h.getStatus(), h.getConfidence(),
-                    h.getDiagnosis(), h.getProposals(), h.getCreatedAt());
+                    h.getDiagnosis(), h.getProposals(),
+                    evidence == null ? List.of()
+                            : evidence.stream().map(EvidenceView::from).toList(),
+                    h.getCreatedAt());
+        }
+    }
+
+    /** Deterministic evidence collected on a hypothesis's behalf during falsification. */
+    public record EvidenceView(
+            Long id,
+            int challengeRound,
+            String evidenceType,
+            String source,
+            String filePath,
+            String lineRange,
+            String content,
+            LocalDateTime createdAt
+    ) {
+        public static EvidenceView from(HypothesisEvidence e) {
+            return new EvidenceView(e.getId(), e.getChallengeRound(), e.getEvidenceType(),
+                    e.getSource(), e.getFilePath(), e.getLineRange(), e.getContent(),
+                    e.getCreatedAt());
         }
     }
 

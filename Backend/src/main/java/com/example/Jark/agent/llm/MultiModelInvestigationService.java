@@ -24,11 +24,13 @@ import com.example.Jark.dto.rag.RagQuery;
 import com.example.Jark.entity.AgentTrace;
 import com.example.Jark.entity.ChallengeResult;
 import com.example.Jark.entity.Hypothesis;
+import com.example.Jark.entity.HypothesisEvidence;
 import com.example.Jark.entity.Investigation;
 import com.example.Jark.entity.ModelExecution;
 import com.example.Jark.evidence.model.EvidenceItem;
 import com.example.Jark.repository.AgentTraceRepository;
 import com.example.Jark.repository.ChallengeResultRepository;
+import com.example.Jark.repository.HypothesisEvidenceRepository;
 import com.example.Jark.repository.HypothesisRepository;
 import com.example.Jark.repository.ModelExecutionRepository;
 import com.example.Jark.service.InvestigationEventService;
@@ -119,6 +121,7 @@ public class MultiModelInvestigationService {
     private final ModelExecutionService executionService;
     private final InvestigationToolExecutor toolExecutor;
     private final HypothesisRepository hypothesisRepository;
+    private final HypothesisEvidenceRepository hypothesisEvidenceRepository;
     private final ChallengeResultRepository challengeResultRepository;
     private final ModelExecutionRepository modelExecutionRepository;
     private final AgentTraceRepository agentTraceRepository;
@@ -300,7 +303,7 @@ public class MultiModelInvestigationService {
                 if (verdict.verdict() == ChallengeVerdict.Verdict.NEEDS_MORE_INVESTIGATION
                         && verdict.requestedTools() != null) {
                     extraEvidence.append(collectRequestedEvidence(
-                            investigation, verdict.requestedTools()));
+                            investigation, hypothesis, round, verdict.requestedTools()));
                 }
             }
         }
@@ -316,7 +319,8 @@ public class MultiModelInvestigationService {
         }
     }
 
-    private String collectRequestedEvidence(Investigation investigation, List<String> requestedTools) {
+    private String collectRequestedEvidence(Investigation investigation, Hypothesis hypothesis,
+                                            int round, List<String> requestedTools) {
         StringBuilder collected = new StringBuilder("\nADDITIONAL EVIDENCE COLLECTED:\n");
         int executed = 0;
         for (String request : requestedTools) {
@@ -332,16 +336,39 @@ public class MultiModelInvestigationService {
                         : "{}";
                 String result = toolExecutor.execute(
                         investigation.getRepository().getId(), toolName, toJsonParams(params));
+                persistHypothesisEvidence(hypothesis, round, toolName, result);
                 collected.append("- ").append(toolName).append(": ")
                         .append(result, 0, Math.min(result.length(), 2000)).append("\n");
                 persistTrace(investigation, "TOOL_CALL",
                         "Evidence requested by reviewer: " + toolName,
-                        Map.of("tool", toolName), Map.of("resultLength", result.length()));
+                        Map.of("tool", toolName,
+                                "hypothesisId", String.valueOf(hypothesis.getId())),
+                        Map.of("resultLength", result.length()));
             } catch (Exception e) {
                 collected.append("- ").append(request).append(": ERROR ").append(e.getMessage()).append("\n");
             }
         }
         return collected.toString();
+    }
+
+    /**
+     * Persists reviewer-requested tool output as first-class evidence linked to
+     * the hypothesis under review, so the analysis API can show exactly which
+     * repository facts were collected on a hypothesis's behalf.
+     */
+    private void persistHypothesisEvidence(Hypothesis hypothesis, int round,
+                                           String toolName, String result) {
+        try {
+            HypothesisEvidence link = new HypothesisEvidence();
+            link.setHypothesis(hypothesis);
+            link.setChallengeRound(round);
+            link.setEvidenceType("TOOL_CALL");
+            link.setSource(toolName);
+            link.setContent(result == null ? "" : result.substring(0, Math.min(result.length(), 8000)));
+            hypothesisEvidenceRepository.save(link);
+        } catch (Exception e) {
+            log.debug("Failed to persist hypothesis evidence link: {}", e.getMessage());
+        }
     }
 
     private String toJsonParams(String raw) {

@@ -23,6 +23,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Manages the bounded repair loop for fixing minor verification errors (VXC-190).
@@ -83,6 +85,13 @@ public class RepairLoopService {
      * Maximum repair attempts before giving up and triggering rollback.
      */
     public static final int MAX_RETRY_ATTEMPTS = 2;
+
+    /**
+     * Oscillation guard: signatures of patch sets already applied per verification
+     * result. If the LLM proposes the identical patch set again, re-applying it
+     * cannot change the outcome, so the attempt is rejected without touching disk.
+     */
+    private final Map<Long, Set<String>> appliedPatchSignatures = new ConcurrentHashMap<>();
 
     // ─── Repair outcome constants ───────────────────────────────────────────────
 
@@ -387,6 +396,17 @@ public class RepairLoopService {
             }
         }
 
+        // Oscillation guard — identical patch set already applied for this result.
+        String patchSignature = result.getId() == null ? null : patchSignature(patches);
+        Set<String> seen = patchSignature == null ? null
+                : appliedPatchSignatures.computeIfAbsent(
+                        result.getId(), id -> ConcurrentHashMap.newKeySet());
+        if (seen != null && seen.contains(patchSignature)) {
+            log.warn("Repair for result {} proposed an identical patch set to a previous "
+                    + "attempt — rejecting to prevent an ineffective repair loop", result.getId());
+            return RETRY_FAILED;
+        }
+
         // Apply patches.
         for (FilePatch patch : patches) {
             try {
@@ -398,6 +418,9 @@ public class RepairLoopService {
             }
         }
 
+        if (seen != null) {
+            seen.add(patchSignature);
+        }
         return RETRY_SUCCESS;
     }
 
@@ -513,6 +536,17 @@ public class RepairLoopService {
     /**
      * Writes a patch's new content to the correct file in the workspace.
      */
+    /**
+     * Stable signature for a patch set: order-independent hash of path+content pairs.
+     * Two proposals with the same signature would rewrite files to identical content.
+     */
+    private String patchSignature(List<FilePatch> patches) {
+        return patches.stream()
+                .map(p -> p.relativePath() + "=" + p.newContent())
+                .sorted()
+                .collect(java.util.stream.Collectors.joining("\n---\n"));
+    }
+
     private void applyPatch(String workspacePath, FilePatch patch) throws IOException {
         Path targetFile = Paths.get(workspacePath, patch.relativePath());
         // Ensure parent directories exist (file must already exist for valid repairs).

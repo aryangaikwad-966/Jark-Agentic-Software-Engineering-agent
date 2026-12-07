@@ -24,6 +24,7 @@ import com.example.Jark.exception.ResourceNotFoundException;
 import com.example.Jark.repository.AgentTraceRepository;
 import com.example.Jark.repository.ChallengeResultRepository;
 import com.example.Jark.repository.CodeRepositoryRepository;
+import com.example.Jark.repository.HypothesisEvidenceRepository;
 import com.example.Jark.repository.HypothesisRepository;
 import com.example.Jark.repository.InvestigationRepository;
 import com.example.Jark.repository.ModelExecutionRepository;
@@ -45,6 +46,7 @@ public class InvestigationController {
     private final HypothesisRepository hypothesisRepository;
     private final ChallengeResultRepository challengeResultRepository;
     private final ModelExecutionRepository modelExecutionRepository;
+    private final HypothesisEvidenceRepository hypothesisEvidenceRepository;
 
     public InvestigationController(
             CodeRepositoryRepository codeRepositoryRepository,
@@ -54,7 +56,8 @@ public class InvestigationController {
             InvestigationEventService investigationEventService,
             HypothesisRepository hypothesisRepository,
             ChallengeResultRepository challengeResultRepository,
-            ModelExecutionRepository modelExecutionRepository) {
+            ModelExecutionRepository modelExecutionRepository,
+            HypothesisEvidenceRepository hypothesisEvidenceRepository) {
         this.codeRepositoryRepository = codeRepositoryRepository;
         this.investigationRepository = investigationRepository;
         this.agentTraceRepository = agentTraceRepository;
@@ -63,6 +66,7 @@ public class InvestigationController {
         this.hypothesisRepository = hypothesisRepository;
         this.challengeResultRepository = challengeResultRepository;
         this.modelExecutionRepository = modelExecutionRepository;
+        this.hypothesisEvidenceRepository = hypothesisEvidenceRepository;
     }
 
     @PostMapping
@@ -103,9 +107,17 @@ public class InvestigationController {
             @PathVariable Long investigationId,
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
         requireOwnedInvestigation(repositoryId, investigationId, authenticatedUser);
+        var hypotheses = hypothesisRepository
+                .findByInvestigationIdOrderByCreatedAtAsc(investigationId);
+        var evidenceByHypothesis = hypothesisEvidenceRepository
+                .findByHypothesis_Investigation_IdOrderByCreatedAtAsc(investigationId).stream()
+                .collect(java.util.stream.Collectors.groupingBy(
+                        e -> e.getHypothesis().getId()));
         InvestigationAnalysisResponse response = new InvestigationAnalysisResponse(
-                hypothesisRepository.findByInvestigationIdOrderByCreatedAtAsc(investigationId).stream()
-                        .map(InvestigationAnalysisResponse.HypothesisView::from).toList(),
+                hypotheses.stream()
+                        .map(h -> InvestigationAnalysisResponse.HypothesisView.from(
+                                h, evidenceByHypothesis.getOrDefault(h.getId(), List.of())))
+                        .toList(),
                 challengeResultRepository
                         .findByHypothesis_Investigation_IdOrderByCreatedAtAsc(investigationId).stream()
                         .map(InvestigationAnalysisResponse.ChallengeView::from).toList(),

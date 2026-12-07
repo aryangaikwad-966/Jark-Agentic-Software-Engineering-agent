@@ -69,6 +69,16 @@ export function Investigate({ repositoryId }: { repositoryId?: number }) {
               <span className={`status-chip status-${h.status.toLowerCase()}`}>{h.status}</span>
             </div>
             <p className="muted">proposed by {h.originModelName}{typeof h.confidence === 'number' ? ` · confidence ${h.confidence.toFixed(2)}` : ''}</p>
+            {(h.evidence ?? []).length > 0 && (
+              <ul className="evidence-list">
+                {(h.evidence ?? []).map((e) => (
+                  <li key={e.id}>
+                    <span className="muted">[{e.evidenceType}{e.source ? ` · ${e.source}` : ''}{e.challengeRound > 0 ? ` · round ${e.challengeRound}` : ''}]</span>{' '}
+                    {e.content?.slice(0, 300)}
+                  </li>
+                ))}
+              </ul>
+            )}
             {analysis.challenges.filter((c) => c.hypothesisId === h.id).map((c) => (
               <p className="challenge-line" key={c.id}>
                 <strong>{c.reviewerModelId}</strong> → {c.verdict}

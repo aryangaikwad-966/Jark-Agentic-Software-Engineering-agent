@@ -159,6 +159,17 @@ export interface EngineeringReport {
   markdownReport: string
 }
 
+export interface HypothesisEvidenceView {
+  id: number
+  challengeRound: number
+  evidenceType: string
+  source?: string
+  filePath?: string
+  lineRange?: string
+  content?: string
+  createdAt: string
+}
+
 export interface HypothesisView {
   id: number
   hypothesisKey: string
@@ -168,6 +179,7 @@ export interface HypothesisView {
   confidence?: number
   diagnosis?: Record<string, unknown>
   proposals?: Array<Record<string, unknown>>
+  evidence?: HypothesisEvidenceView[]
   createdAt: string
 }
 
