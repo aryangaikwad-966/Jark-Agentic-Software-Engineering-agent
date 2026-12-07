@@ -316,13 +316,13 @@ export async function authenticate(page: Page) {
     localStorage.setItem('jark.accessToken', 'e2e-token')
     localStorage.setItem('jark.username', 'e2e-user')
     localStorage.setItem('jark.userId', '1')
-    localStorage.setItem('jark.welcomeSeen', 'true')
   })
 }
 
 /** Drives the Connect → Analysis → Overview path with a READY repository. */
 export async function connectRepository(page: Page) {
   await page.goto('/')
+  await page.getByRole('button', { name: 'Get started' }).click()
   await page.getByRole('button', { name: 'Connect a repository' }).click()
   await page.getByLabel('Repository URL').fill('https://github.com/org/demo-repo.git')
   await page.getByLabel('Branch').fill('main')

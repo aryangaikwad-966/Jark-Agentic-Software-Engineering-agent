@@ -22,8 +22,8 @@ export function App() {
   const [repositoryName, setRepositoryName] = useState<string>()
   const [repositoryStatus, setRepositoryStatus] = useState<RepositoryStatus>()
   const [theme, setTheme] = useState<'dark' | 'light'>(() => localStorage.getItem('jark.theme') === 'light' ? 'light' : 'dark')
-  const [showWelcome, setShowWelcome] = useState(() => localStorage.getItem('jark.welcomeSeen') !== 'true')
-  const closeWelcome = () => { localStorage.setItem('jark.welcomeSeen', 'true'); setShowWelcome(false) }
+  const [showWelcome, setShowWelcome] = useState(true)
+  const closeWelcome = () => setShowWelcome(false)
   const navigate = (next: Page) => { window.location.hash = next; setPage(next) }
   useEffect(() => { const sync = () => setPage(readPage()); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync) }, [])
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('jark.theme', theme) }, [theme])
