@@ -85,10 +85,10 @@
 .welcome-avatar-stage .avatar-aura{animation:aura-bloom 1.5s cubic-bezier(.2,.8,.2,1) both,pulse 4s ease-in-out 1.5s infinite}
 .welcome-avatar-stage .avatar-body{animation:avatar-materialize 1.5s cubic-bezier(.2,.8,.2,1) both,breathe 4.2s ease-in-out 1.5s infinite}
 .welcome-avatar-stage .avatar-floor{animation:aura-bloom 1.5s .15s cubic-bezier(.2,.8,.2,1) both}
-.welcome-avatar-stage .avatar-eye{animation:eyes-power-on .5s .4s cubic-bezier(.2,.8,.2,1) both}
-.welcome-avatar-title{animation:intro-rise .6s 0.9s cubic-bezier(.2,.8,.2,1) both}
-.welcome-avatar-sub{animation:intro-rise .6s 1.0s cubic-bezier(.2,.8,.2,1) both}
-.welcome-avatar-cta{animation:intro-rise .6s 1.2s cubic-bezier(.2,.8,.2,1) both}
+.welcome-avatar-stage .avatar-eye{animation:eyes-power-on .4s .3s cubic-bezier(.2,.8,.2,1) both}
+.welcome-avatar-title{animation:intro-rise .6s 0.7s cubic-bezier(.2,.8,.2,1) both}
+.welcome-avatar-sub{animation:intro-rise .6s 0.8s cubic-bezier(.2,.8,.2,1) both}
+.welcome-avatar-cta{animation:intro-rise .6s 1.0s cubic-bezier(.2,.8,.2,1) both}
 @media(prefers-reduced-motion:reduce){
   .welcome-avatar-stage .avatar-aura,.welcome-avatar-stage .avatar-body,.welcome-avatar-stage .avatar-floor,.welcome-avatar-title,.welcome-avatar-sub,.welcome-avatar-cta,.welcome-avatar-stage .avatar-eye{animation:none}
 }
