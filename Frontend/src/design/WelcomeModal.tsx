@@ -8,14 +8,14 @@ import { JarkAvatar } from './JarkAvatar'
  * drives a real jark.avatar.json state and reports what Jark is doing.
  * Ends on celebrate → idle before revealing the app.
  */
-const SCAN_MS = 900
+const SCAN_MS = 600
 
 const BOOT_SEQUENCE: Array<{ state: AvatarState; ms: number; label: string }> = [
-  { state: 'curious', ms: 500, label: 'WAKING UP' },
-  { state: 'thinking', ms: 800, label: 'CALIBRATING EVIDENCE ENGINE' },
-  { state: 'searching', ms: 800, label: 'INDEXING REPOSITORY' },
-  { state: 'working', ms: 800, label: 'BUILDING INVESTIGATION PLAN' },
-  { state: 'celebrate', ms: 700, label: 'READY' },
+  { state: 'curious', ms: 350, label: 'WAKING UP' },
+  { state: 'thinking', ms: 550, label: 'CALIBRATING EVIDENCE ENGINE' },
+  { state: 'searching', ms: 550, label: 'INDEXING REPOSITORY' },
+  { state: 'working', ms: 550, label: 'BUILDING INVESTIGATION PLAN' },
+  { state: 'celebrate', ms: 500, label: 'READY' },
 ]
 
 type Phase = 'scan' | 'logo'

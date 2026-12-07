@@ -64,7 +64,7 @@
 .jark-scan .tr{top:6%;right:6%;border-left:0;border-bottom:0;animation-delay:.15s}
 .jark-scan .bl{bottom:6%;left:6%;border-right:0;border-top:0;animation-delay:.25s}
 .jark-scan .br{bottom:6%;right:6%;border-left:0;border-top:0;animation-delay:.35s}
-.jark-scan .scan-line{position:absolute;left:10%;right:10%;top:12%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);box-shadow:0 0 22px 4px color-mix(in srgb,var(--accent) 60%,transparent);animation:scan-sweep .85s cubic-bezier(.4,0,.3,1) both}
+.jark-scan .scan-line{position:absolute;left:10%;right:10%;top:12%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);box-shadow:0 0 22px 4px color-mix(in srgb,var(--accent) 60%,transparent);animation:scan-sweep .55s cubic-bezier(.4,0,.3,1) both}
 .boot-status{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.72rem;letter-spacing:.28em;text-transform:uppercase;color:var(--accent);min-height:1.2em;margin:0;animation:boot-fade .45s cubic-bezier(.2,.8,.2,1) both}
 @keyframes corner-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
 @keyframes scan-sweep{0%{top:12%;opacity:0}15%{opacity:1}85%{opacity:1}100%{top:86%;opacity:0}}
@@ -98,9 +98,9 @@
 .welcome-avatar-stage .avatar-body{animation:avatar-materialize 1.4s .1s cubic-bezier(.2,.8,.2,1) both,breathe 4.2s ease-in-out 1.5s infinite}
 .welcome-avatar-stage .avatar-floor{animation:aura-bloom 1.5s .75s cubic-bezier(.2,.8,.2,1) both}
 .welcome-avatar-stage .avatar-eye{animation:eyes-power-on .3s .7s cubic-bezier(.2,.8,.2,1) both}
-.welcome-avatar-title{animation:intro-rise .6s 4.4s cubic-bezier(.2,.8,.2,1) both}
-.welcome-avatar-sub{animation:intro-rise .6s 4.6s cubic-bezier(.2,.8,.2,1) both}
-.welcome-avatar-cta{animation:intro-rise .6s 5.0s cubic-bezier(.2,.8,.2,1) both}
+.welcome-avatar-title{animation:intro-rise .6s 3.0s cubic-bezier(.2,.8,.2,1) both}
+.welcome-avatar-sub{animation:intro-rise .6s 3.2s cubic-bezier(.2,.8,.2,1) both}
+.welcome-avatar-cta{animation:intro-rise .6s 3.5s cubic-bezier(.2,.8,.2,1) both}
 @media(prefers-reduced-motion:reduce){
   .welcome-avatar-stage .avatar-aura,.welcome-avatar-stage .avatar-body,.welcome-avatar-stage .avatar-floor,.welcome-avatar-title,.welcome-avatar-sub,.welcome-avatar-cta,.welcome-avatar-stage .avatar-eye,.jark-scan .corner,.jark-scan .scan-line,.boot-status{animation:none}
 }
