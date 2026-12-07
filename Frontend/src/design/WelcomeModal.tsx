@@ -4,18 +4,17 @@ import { JarkAvatar } from './JarkAvatar'
 
 /**
  * Production intro: a scanner calibrates the stage, then the Jark avatar
- * materializes and boots through meaningful startup checks — each step
- * drives a real jark.avatar.json state and reports what Jark is doing.
- * Ends on celebrate → idle before revealing the app.
+ * materializes and boots through a showcase of jark.avatar.json states
+ * before settling into idle and revealing the app.
  */
 const SCAN_MS = 600
 
-const BOOT_SEQUENCE: Array<{ state: AvatarState; ms: number; label: string }> = [
-  { state: 'curious', ms: 350, label: 'WAKING UP' },
-  { state: 'thinking', ms: 550, label: 'CALIBRATING EVIDENCE ENGINE' },
-  { state: 'searching', ms: 550, label: 'INDEXING REPOSITORY' },
-  { state: 'working', ms: 550, label: 'BUILDING INVESTIGATION PLAN' },
-  { state: 'celebrate', ms: 500, label: 'READY' },
+const BOOT_SEQUENCE: Array<{ state: AvatarState; ms: number }> = [
+  { state: 'curious', ms: 350 },
+  { state: 'thinking', ms: 550 },
+  { state: 'searching', ms: 550 },
+  { state: 'working', ms: 550 },
+  { state: 'celebrate', ms: 500 },
 ]
 
 type Phase = 'scan' | 'logo'
@@ -23,8 +22,7 @@ type Phase = 'scan' | 'logo'
 export function WelcomeModal({ onClose }: { onClose: () => void }) {
   const [phase, setPhase] = useState<Phase>('scan')
   const [step, setStep] = useState(0)
-  const current = step < BOOT_SEQUENCE.length ? BOOT_SEQUENCE[step] : null
-  const state: AvatarState = current?.state ?? 'idle'
+  const state: AvatarState = step < BOOT_SEQUENCE.length ? BOOT_SEQUENCE[step].state : 'idle'
 
   useEffect(() => {
     const logo = window.setTimeout(() => setPhase('logo'), SCAN_MS)
@@ -50,9 +48,6 @@ export function WelcomeModal({ onClose }: { onClose: () => void }) {
         )}
         {phase === 'logo' && <JarkAvatar state={state} label="Jark" />}
       </div>
-      {phase === 'logo' && current && (
-        <p key={step} className="boot-status" aria-live="polite">{current.label}</p>
-      )}
       <h2 id="welcome-title" className="welcome-avatar-title">Hi, I'm Jark</h2>
       <p className="welcome-avatar-sub">Your evidence-backed Java investigation agent.</p>
       <button className="button primary welcome-avatar-cta" onClick={onClose}>Get started</button>
