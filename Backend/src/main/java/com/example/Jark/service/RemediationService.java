@@ -10,9 +10,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.github.javaparser.StaticJavaParser;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.MethodDeclaration;
-import org.eclipse.jgit.api.Git;
-import org.eclipse.jgit.diff.DiffEntry;
-import org.eclipse.jgit.diff.DiffFormatter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -21,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.io.ByteArrayOutputStream;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -290,16 +286,8 @@ public class RemediationService {
     private String generateDiff(Remediation remediation, String workspacePath) {
         log.info("Generating diff for remediation ID {}", remediation.getId());
 
-        try (Git git = Git.open(Paths.get(workspacePath).toFile());
-                ByteArrayOutputStream output = new ByteArrayOutputStream();
-                DiffFormatter formatter = new DiffFormatter(output)) {
-            formatter.setRepository(git.getRepository());
-            List<DiffEntry> entries = git.diff().call();
-            for (DiffEntry entry : entries) {
-                formatter.format(entry);
-            }
-            formatter.flush();
-            String diff = output.toString(java.nio.charset.StandardCharsets.UTF_8);
+        try {
+            String diff = GitWorkspaceChanges.diffAgainstHead(workspacePath);
             if (diff.isBlank()) {
                 throw new IllegalStateException("No diff was produced by remediation");
             }
