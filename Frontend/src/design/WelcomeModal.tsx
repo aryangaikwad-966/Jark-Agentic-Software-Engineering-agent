@@ -10,9 +10,9 @@ import { JarkAvatar } from './JarkAvatar'
  * definition; no frames are hardcoded.
  */
 const INTRO_SEQUENCE: Array<{ state: AvatarState; ms: number }> = [
-  { state: 'sleeping', ms: 250 },
-  { state: 'waking', ms: 300 },
-  { state: 'curious', ms: 200 },
+  { state: 'sleeping', ms: 200 },
+  { state: 'waking', ms: 200 },
+  { state: 'curious', ms: 100 },
 ]
 
 export function WelcomeModal({ onClose }: { onClose: () => void }) {
