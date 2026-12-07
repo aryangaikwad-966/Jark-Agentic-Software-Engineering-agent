@@ -8,12 +8,20 @@ Understand → Retrieve → Investigate → Prove → Plan → Act → Verify
 **Core Thesis:**
 "Understand before changing, prove before acting, and verify after acting."
 
+Jark is a **multi-LLM evidence-backed investigation agent**: multiple configured models independently diagnose a problem, independent reviewer models attempt to falsify each hypothesis, and only evidence-backed findings flow into planning and human-approved remediation — verified end-to-end in an isolated Docker workspace.
+
 ## Architecture
 
-Jark follows a unified architecture:
-
 ```
-Repository → Repository Intelligence (AST + Dependency Graph + Repository Index) → Hybrid Repository-Aware RAG → One Adaptive Primary Agent → Evidence Engine → Finding Validation → Engineering Plan → Human Approval → Bounded Remediation → MCP/Tool Interface → Isolated Docker Workspace → Build + Tests + Static Analysis + Diff/Scope Validation → PASS (Accept) / FAIL (Bounded Repair) / FAIL after retry budget (Rollback) → Engineering Report → Evaluation
+Repository → Repository Intelligence (AST + Dependency Graph + Repository Index) → Hybrid Repository-Aware RAG
+  → One Adaptive Primary Agent (tool-calling investigation loop)
+  → Multi-LLM Stage: independent model diagnoses → hypothesis normalization → cross-model falsification → reviewer-requested evidence
+  → Evidence Engine → Finding Validation → Reproduction Test (generate → validate → execute in sandbox)
+  → Engineering Plan → Human Approval → Bounded Remediation (AST transforms / AI patches)
+  → Isolated Docker Workspace → Build + Tests + Static Analysis + Diff/Scope Validation (7 gates)
+  → PASS (Accept) / FAIL (Bounded Repair, oscillation-guarded) / FAIL after retry budget (Rollback)
+  → Engineering Report → Evaluation
+  → MCP server (opt-in, read-only tools)
 ```
 
 ## Technology Stack
@@ -21,27 +29,29 @@ Repository → Repository Intelligence (AST + Dependency Graph + Repository Inde
 **TIER 1 — PRIMARY IDENTITY**
 - **Backend:** Java 21, Spring Boot, Maven
 - **Agentic AI:** Spring AI, one adaptive primary agent, tool calling, structured agent state, persisted decision/engineering traces
-- **Repository Intelligence:** JavaParser for AST/program structure, JGraphT for dependency relationships, Repository Index for unified querying
-- **Evidence Engine:** Structured evidence model, finding validation
+- **Multi-LLM:** `jark.llm` model registry — configurable providers (Ollama, OpenAI-compatible), per-model roles (`diagnosis`/`review`), bounded concurrent execution with per-model timeouts and call budgets. Independent diagnoses, structured `ModelDiagnosis`/`ChallengeVerdict` JSON, hypothesis dedup with provenance — **no majority voting**
+- **Repository Intelligence:** JavaParser for AST/program structure, JGraphT for dependency relationships, Repository Index for unified querying (cached per workspace fingerprint)
+- **Evidence Engine:** Structured evidence model, finding validation, hypothesis↔evidence links, reproduction-test evidence
 
 **TIER 2 — MAJOR AI SUBSYSTEM**
 - **RAG:** Embeddings, Qdrant, hybrid retrieval (vector + lexical + metadata/symbol + dependency-aware), reranking, context assembly, agentic retrieval, RAG evaluation and ablation
+- **Reproduction Testing:** LLM-generated JUnit 5 tests, strict source validation, sandboxed execution in a scratch workspace copy, honest outcome classification (`DEFECT_REPRODUCED` / `DEFECT_NOT_REPRODUCED` / `TEST_INVALID` / `TEST_EXECUTION_BLOCKED` / `INSUFFICIENT_EVIDENCE`)
 
 **TIER 3 — CONTROLLED ENGINEERING ACTION**
-- **Remediation:** OpenRewrite for deterministic Java/Spring transformations where appropriate, AST-aware transformation, AI-generated targeted patches only when deterministic transformation is insufficient
+- **Remediation:** AST-aware transformations via a safe annotation allowlist (`@PreAuthorize`, `@Transactional`, `@Async` — literal-argument validated), AI-generated targeted patches where deterministic transformation is insufficient
 - **Execution:** Docker sandbox, controlled build/test execution, resource limits, restricted filesystem/network access
-- **Verification:** Build, tests, static analysis, diff validation, bounded repair, rollback
+- **Verification:** Build, tests, static analysis, diff validation (staged + unstaged + untracked via `GitWorkspaceChanges`), bounded repair with oscillation guard, rollback
 - **Planning:** Engineering planning, human approval
 
 **TIER 4 — SUPPORTING PRODUCT INFRASTRUCTURE**
-- **Database:** MySQL for application state (repositories, investigations, agent traces, findings, evidence, plans, approvals, executions, verification results, evaluation results) - treated as supporting infrastructure, NOT a major project focus
+- **Database:** MySQL for application state (repositories, investigations, agent traces, model executions, hypotheses, challenges, evidence, reproduction tests, findings, plans, approvals, executions, verification results, evaluation results) - treated as supporting infrastructure, NOT a major project focus
 - **Security:** Spring Security, authentication/authorization, repository isolation, path traversal protection, secret filtering, prompt-injection defenses, unsafe command protection
-- **Frontend:** React with SSE for agent status streaming
+- **Frontend:** React + TypeScript, SSE for agent status streaming, IDE-style live remediation view (parsed unified-diff explorer + live event console), multi-model analysis panel, reproduction-test panel, animated Jark avatar
 - **CI/CD:** Git, GitHub, GitHub Actions, Pull Requests, branch protection, automated quality gates
 - **Testing:** JUnit 5, Mockito, Testcontainers
 
 **TIER 5 — OPTIONAL / ONLY IF TIME REMAINS**
-- **MCP:** Focused MCP server/interface exposing only useful Jark capabilities/tools (repository inspection, AST analysis, dependency analysis, retrieval, build, test, verification) - NOT a separate architecture or ecosystem
+- **MCP:** Implemented — MCP-SDK streamable-HTTP server at `/mcp`, opt-in via `jark.mcp.enabled`, read-only repository tools, ownership-checked, 12 passing tests
 
 **EXCLUDED TECHNOLOGIES**
 - Redis, Kafka, Kubernetes, Microservices, Distributed service architecture, Complex caching, Complex messaging infrastructure, Custom distributed workflow engines, Huge MCP ecosystem, Multi-agent swarm architecture, Foundation-model training, Custom LLM, Generic multi-language support, Full IDE replacement, Unlimited autonomous coding, Complex voice infrastructure, Arbitrary feature generation
@@ -53,6 +63,7 @@ Repository → Repository Intelligence (AST + Dependency Graph + Repository Inde
 - **RAG = Semantic/Contextual Information**: Hybrid retrieval provides semantic context
 - **Tools = Operational Truth**: Agent tools provide operational capabilities
 - **Build/Tests = Behavioral Truth**: Execution verification provides behavioral validation
+- **Multi-LLM = Competing Hypotheses**: Models propose and falsify; only surviving, evidence-backed hypotheses become findings
 
 ## Local Setup
 
@@ -61,6 +72,7 @@ Repository → Repository Intelligence (AST + Dependency Graph + Repository Inde
 - Java 21 (install via Homebrew: `brew install openjdk@21`)
 - Maven 3.9+
 - Node.js 20+
+- Optional: [Ollama](https://ollama.com) for live multi-LLM runs (`ollama serve && ollama pull llama3.1 qwen2.5-coder`)
 
 ### Java 21 Setup
 If you have multiple Java versions installed, set Java 21 as the default:
@@ -114,13 +126,14 @@ source setup-env.sh
 Jark is a one-year solo project focused on building a deep, measurable, and defensible Agentic AI system for Java/Spring repositories.
 
 **Primary Capabilities:**
-- Investigation: Repository intelligence and evidence-backed findings
-- Remediation: Bounded, human-approved code modifications
+- Investigation: Repository intelligence, multi-LLM hypothesis falsification, and evidence-backed findings
+- Verification: Generated reproduction tests executed in a sandboxed workspace copy
+- Remediation: Bounded, human-approved code modifications with post-fix re-verification
 
 **Supported Remediation Scope:**
 - Localized bug fixes
 - Security fixes using existing infrastructure
-- Incorrect annotations/configuration
+- Incorrect annotations/configuration (`@PreAuthorize`, `@Transactional`, `@Async` via safe AST ops)
 - Deprecated Java/Spring API migrations
 - Incorrect method calls
 - Transaction-boundary fixes
@@ -179,13 +192,19 @@ Jark follows a professional Git workflow:
 
 **Backend** (`Backend/`):
 ```bash
-./mvnw clean verify -Dspring.profiles.active=test   # unit + integration (needs Docker for Testcontainers)
+./mvnw clean verify -Dspring.profiles.active=test   # unit + integration (~365 tests; Testcontainers tests need Docker)
 ./mvnw test -Dtest=RemediationBenchmarkRunnerTest   # evaluation metric unit tests
+./mvnw test -Dtest=MultiModelInvestigationServiceTest -Dtest=ReproductionTestServiceTest -Dtest=AstAnnotationOperationsTest
 ```
+
+Notable suites: `MultiModelInvestigationServiceTest` (falsification, dedup, failure honesty),
+`ReproductionOutcomeClassifierTest` / `GeneratedTestValidatorTest` / `ReproductionTestServiceTest`
+(all five outcomes + workspace preservation), `AstAnnotationOperationsTest` (allowlist + injection rejection),
+`RepairLoopServiceTest` (oscillation guard), `GitWorkspaceChangesTest`, MCP tool tests (12).
 
 **Frontend** (`Frontend/`):
 ```bash
-npm test              # Vitest unit tests
+npm test              # Vitest unit tests (incl. diff-parser tests)
 npm run typecheck     # tsc --noEmit
 npm run lint          # ESLint
 npm run test:e2e      # Playwright flows A–G (mocked backend; CI runs on release branches)
@@ -193,12 +212,14 @@ npm run test:e2e      # Playwright flows A–G (mocked backend; CI runs on relea
 
 ## Multi-LLM Investigation
 
-Jark can run a multi-model stage after the single-agent investigation loop:
-independent models generate structured root-cause hypotheses, then independent
-reviewer models attempt to **falsify** each hypothesis. Verdicts
-(SUPPORTED / CHALLENGED / REJECTED / INSUFFICIENT_EVIDENCE /
-NEEDS_MORE_INVESTIGATION) come from structured model output plus deterministic
-tool evidence — never majority vote.
+Jark runs a multi-model stage alongside the single-agent investigation loop:
+
+1. **Independent diagnoses** — each configured model investigates the same evidence and returns a structured `ModelDiagnosis` (root cause, confidence, supporting evidence, suggested tools).
+2. **Normalization** — diagnoses are deduplicated into `Hypothesis` entities with full provenance (which model proposed what).
+3. **Cross-model falsification** — a *different* reviewer model returns a structured `ChallengeVerdict` (SUPPORTED / CHALLENGED / REJECTED / INSUFFICIENT_EVIDENCE / NEEDS_MORE_INVESTIGATION). Reviewer-requested tool calls gather real evidence via bounded read-only tools; results persist as `HypothesisEvidence` and feed the next challenge round.
+4. **Adaptive loop** — hypotheses iterate until verdicts stabilize or the round budget is exhausted; models that fail or time out produce honest failure records, never fabricated output.
+
+There is **no majority voting** — verdicts come from structured model output plus deterministic tool evidence.
 
 Configure participants under `jark.llm` (see `application.yml`):
 
@@ -217,10 +238,8 @@ jark:
 ```
 
 With an empty `models` list the stage is skipped. Results are persisted
-(`model_executions`, `hypotheses`, `challenge_results`,
-`hypothesis_evidence` — deterministic tool output collected on each
-hypothesis's behalf during falsification), streamed as agent
-traces, and exposed at
+(`model_executions`, `hypotheses`, `challenge_results`, `hypothesis_evidence`),
+streamed as agent traces, and exposed at
 `GET /api/v1/repositories/{id}/investigations/{iid}/analysis`.
 The 16-scenario comparison dataset lives at
 `Backend/src/test/resources/evaluation/multillm-scenarios.json`.
@@ -252,17 +271,60 @@ after a passed remediation the **same stored test source** is re-executed as an
 `AFTER_FIX` run. Regression coverage comes from the existing `mvn verify`
 gates, which run the repository's full test suite on every remediation.
 
+## MCP Server
+
+An opt-in MCP (Model Context Protocol) server exposes read-only Jark tools —
+repository inspection, AST analysis, dependency analysis, retrieval — over
+streamable HTTP at `/mcp`. Enable with `jark.mcp.enabled=true`; every tool call
+is ownership-checked against the authenticated repository. It is a focused
+tool interface, not a separate architecture.
+
+## Frontend
+
+- **Welcome splash** — animated Jark avatar intro on every visit (`?` in the topbar replays it)
+- **Investigate** — agent trace stream, multi-model analysis panel (hypotheses, verdicts, contradicting evidence, per-model latency), reproduction-test results
+- **Execution → IDE Live** — IDE-style remediation view: changed-files explorer, syntax-aware unified-diff viewer, live event console streamed over SSE
+- **Findings / Plans / Verification / Reports** — evidence-backed findings, approval-gated plans, 7-gate verification results, engineering reports
+
 ## Evaluation
 
 Investigation and remediation are measured independently — see
-`Docs/evaluation-report.md` for metric definitions and commands. Remediation metrics are also
+`Docs/evaluation-report.md` for metric definitions, the single-vs-multi-LLM
+comparison methodology, and commands. Remediation metrics are also
 exposed live at `GET /api/v1/repositories/{id}/evaluations/remediation`.
+The multi-LLM benchmark dataset is `Backend/src/test/resources/evaluation/multillm-scenarios.json`
+(16 scenarios including abstention and wrong-fix cases).
 
 ## Demo
 
 `Backend/src/test/resources/fixtures/security-bug-repo` is a seeded demo repository
 (missing `@PreAuthorize` on `UserController.deleteUser`). Demo scripts are in
 `Docs/demo-scenarios.md`.
+
+Suggested demo: connect the fixture repo → ask *"Users without administrator
+privileges can access the delete-user functionality"* → watch the agent traces,
+multi-model hypotheses and falsification challenges, reproduction-test outcome,
+approve the plan, and verify the 7 gates + IDE Live diff.
+
+## Current Status & Known Limitations
+
+**Implemented and unit-tested:**
+multi-LLM diagnosis + falsification engine, hypothesis/evidence persistence,
+reproduction-test generation/execution/classification, AST annotation
+remediation, repair-loop oscillation guard, MCP server, git-diff/scope fixes,
+frontend analysis + IDE Live panels.
+
+**Requires live environment to verify:**
+end-to-end multi-LLM runs (needs Ollama + configured `jark.llm.models`),
+Docker sandbox execution (Testcontainers/`docker compose`), live benchmark
+numbers (dataset + methodology exist; no numbers fabricated).
+
+**Known gaps:**
+- Multi-LLM results persist and display but do not yet feed SUPPORTED
+  hypotheses back into deterministic finding generation
+- OpenRewrite / AI_PATCH transform strategies are stubs (AST annotation ops are live)
+- SSE emitters are in-memory (single instance)
+- Surefire-output parsing is Maven-specific
 
 ## Technology Protection
 
