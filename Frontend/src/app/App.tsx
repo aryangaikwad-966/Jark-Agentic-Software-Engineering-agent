@@ -8,6 +8,8 @@ import { Overview } from '../features/overview/Overview'
 import { Plans } from '../features/plans/Plans'
 import { Execution } from '../features/execution/Execution'
 import { Reports } from '../features/reports/Reports'
+import { History } from '../features/history/History'
+import { Settings } from '../features/settings/Settings'
 import { UnavailablePanel } from '../design/UnavailablePanel'
 import type { Page, RepositoryStatus } from '../lib/types'
 import { AppLayout } from './AppLayout'
@@ -38,12 +40,9 @@ export function App() {
     if (page === 'execution') return <Execution repositoryId={repositoryId} />
     if (page === 'verification') return <Execution repositoryId={repositoryId} initialTab="verification" />
     if (page === 'reports') return <Reports repositoryId={repositoryId} />
-    const details: Record<Exclude<Page, 'landing' | 'connect' | 'analysis' | 'overview' | 'investigate' | 'findings' | 'plans' | 'execution' | 'verification' | 'reports'>, [string, string]> = {
-      history: ['History', 'Previous sessions will be shown when a history API is available.'],
-      settings: ['Settings', 'Theme and local display preferences will be available here; backend agent settings are not exposed yet.'],
-    }
-    const [title, detail] = details[page]
-    return <UnavailablePanel title={title} detail={detail} />
+    if (page === 'history') return <History repositoryId={repositoryId} navigate={navigate} />
+    if (page === 'settings') return <Settings repositoryId={repositoryId} navigate={navigate} />
+    return <UnavailablePanel title="Page" detail="This page is not available yet." />
   })()
   return <>
     <AppLayout page={page} navigate={navigate} repository={repositoryName} theme={theme} toggleTheme={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')} onHelp={() => setShowWelcome(true)}>{screen}</AppLayout>

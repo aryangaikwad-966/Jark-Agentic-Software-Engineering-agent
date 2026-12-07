@@ -179,8 +179,17 @@ export async function installMockApi(page: Page, overrides: Partial<MockState> =
     if (method === 'POST' && path === '/api/v1/auth/login') {
       return json(route, 200, ok({ accessToken: 'e2e-token', tokenType: 'Bearer', userId: 1, username: 'e2e-user' }))
     }
+    if (method === 'POST' && path === '/api/v1/auth/register') {
+      return json(route, 201, ok({ accessToken: 'e2e-token', tokenType: 'Bearer', userId: 1, username: 'e2e-user' }, 'User registered'))
+    }
 
     // Repositories
+    if (method === 'GET' && path === '/api/v1/repositories') {
+      return json(route, 200, ok([{ id: 1, userId: 1, name: 'demo-repo', url: 'https://github.com/org/demo-repo.git', branch: 'main', status: 'READY', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }]))
+    }
+    if (method === 'DELETE' && path === '/api/v1/repositories/1') {
+      return json(route, 200, ok(null, 'Repository deleted successfully'))
+    }
     if (method === 'POST' && path === '/api/v1/repositories') {
       return json(route, 201, ok({ id: 1, name: 'demo-repo', status: 'PENDING' }, 'Repository registered and ingestion started'))
     }
@@ -217,10 +226,25 @@ export async function installMockApi(page: Page, overrides: Partial<MockState> =
     if (method === 'GET' && /\/investigations\/\d+\/reproduction-tests$/.test(path)) {
       return json(route, 200, ok([]))
     }
+    if (method === 'GET' && /\/investigations\/\d+\/traces$/.test(path)) {
+      return json(route, 200, ok([]))
+    }
 
     // Findings
     if (method === 'GET' && /\/repositories\/1\/findings$/.test(path)) {
       return json(route, 200, ok(state.findings))
+    }
+    if (method === 'GET' && /\/findings\/\d+\/evidence$/.test(path)) {
+      return json(route, 200, ok([{ id: 1, source: 'AST', type: 'SECURITY', filePath: 'PaymentController.java', lineRange: '42', content: 'Missing @PreAuthorize annotation', confidence: 0.9 }]))
+    }
+
+    // Evaluations
+    if (method === 'GET' && /\/repositories\/1\/evaluations\/remediation$/.test(path)) {
+      return json(route, 200, ok({
+        generatedAt: new Date().toISOString(),
+        metrics: { totalCases: 1, completedRemediations: 1, verifiedRemediations: 1, fixSuccessRate: 1, verificationPassRate: 1, regressionRate: 0, repairAttempts: 0, repairSuccesses: 0, repairSuccessRate: null, rollbackRate: 0, patchCorrectness: 1, scopeCompliance: 1 },
+        cases: [{ remediationId: 41, planId: 11, remediationStatus: 'COMPLETED', verificationStatus: 'PASSED', repairAttemptCount: 0, patchCorrect: true, scopeCompliant: true }],
+      }))
     }
 
     // Plans

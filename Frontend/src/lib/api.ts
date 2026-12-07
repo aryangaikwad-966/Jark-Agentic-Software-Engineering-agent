@@ -1,4 +1,4 @@
-import type { AgentTrace, ApiEnvelope, ApiFinding, EngineeringPlan, EngineeringReport, ExecutionEventPayload, InvestigationAnalysis, InvestigationSummary, Remediation, RepositoryStatus, ReproductionTestView, VerificationResult } from './types'
+import type { AgentTrace, ApiEnvelope, ApiFinding, EngineeringPlan, EngineeringReport, EvidenceItem, ExecutionEventPayload, InvestigationAnalysis, InvestigationSummary, Remediation, RemediationEvaluationReport, RepositoryInfo, RepositoryStatus, ReproductionTestView, VerificationResult } from './types'
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
 
@@ -25,13 +25,20 @@ export const repositoryApi = {
       method: 'POST',
       body: JSON.stringify({ url, branch }),
     }, token),
+  list: (token: string) => request<RepositoryInfo[]>('/api/v1/repositories', {}, token),
+  get: (id: number, token: string) => request<RepositoryInfo>(`/api/v1/repositories/${id}`, {}, token),
   status: (id: number, token: string) => request<RepositoryStatus>(`/api/v1/repositories/${id}/status`, {}, token),
+  remove: (id: number, token: string) => request<void>(`/api/v1/repositories/${id}`, { method: 'DELETE' }, token),
 }
 
 export const authApi = {
   login: (username: string, password: string) => request<{ accessToken: string; userId: number; username: string }>('/api/v1/auth/login', {
     method: 'POST',
     body: JSON.stringify({ username, password }),
+  }),
+  register: (username: string, email: string, password: string) => request<{ accessToken: string; userId: number; username: string }>('/api/v1/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ username, email, password }),
   }),
 }
 
@@ -43,10 +50,12 @@ export const investigationApi = {
   list: (repositoryId: number, token: string) => request<InvestigationSummary[]>(`/api/v1/repositories/${repositoryId}/investigations`, {}, token),
   analysis: (repositoryId: number, investigationId: number, token: string) => request<InvestigationAnalysis>(`/api/v1/repositories/${repositoryId}/investigations/${investigationId}/analysis`, {}, token),
   reproductionTests: (repositoryId: number, investigationId: number, token: string) => request<ReproductionTestView[]>(`/api/v1/repositories/${repositoryId}/investigations/${investigationId}/reproduction-tests`, {}, token),
+  traces: (repositoryId: number, investigationId: number, token: string) => request<AgentTrace[]>(`/api/v1/repositories/${repositoryId}/investigations/${investigationId}/traces`, {}, token),
 }
 
 export const findingApi = {
   list: (repositoryId: number, token: string) => request<ApiFinding[]>(`/api/v1/repositories/${repositoryId}/findings`, {}, token),
+  evidence: (repositoryId: number, findingId: number, token: string) => request<EvidenceItem[]>(`/api/v1/repositories/${repositoryId}/findings/${findingId}/evidence`, {}, token),
 }
 
 export const planApi = {
@@ -69,6 +78,10 @@ export const remediationApi = {
 
 export const reportApi = {
   get: (repositoryId: number, investigationId: number, token: string) => request<EngineeringReport>(`/api/v1/repositories/${repositoryId}/investigations/${investigationId}/report`, {}, token),
+}
+
+export const evaluationApi = {
+  remediation: (repositoryId: number, token: string) => request<RemediationEvaluationReport>(`/api/v1/repositories/${repositoryId}/evaluations/remediation`, {}, token),
 }
 
 /**

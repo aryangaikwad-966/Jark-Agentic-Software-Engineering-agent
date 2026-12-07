@@ -78,3 +78,6 @@
   .welcome-avatar-title,.welcome-avatar-sub,.welcome-avatar-cta,.welcome-avatar-brand{animation:none}
 }
 .welcome-avatar-brand{animation:intro-rise .6s .2s cubic-bezier(.2,.8,.2,1) both;letter-spacing:.35em}
+.data-table{width:100%;border-collapse:collapse;margin-top:14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.78rem}
+.data-table th{text-align:left;color:var(--text-secondary);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--border)}
+.data-table td{padding:8px 10px;border-bottom:1px solid var(--border);color:var(--text)}

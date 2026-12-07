@@ -28,6 +28,8 @@ export function Investigate({ repositoryId }: { repositoryId?: number }) {
       .then(async (investigations) => {
         const latest = investigations[0]
         if (!latest) return
+        const persistedTraces = await investigationApi.traces(repositoryId, latest.id, token).catch(() => undefined)
+        if (persistedTraces?.length) setTraces((current) => current.length ? current : persistedTraces)
         const result = await investigationApi.analysis(repositoryId, latest.id, token)
         setAnalysis(result)
         const repro = await investigationApi.reproductionTests(repositoryId, latest.id, token)
