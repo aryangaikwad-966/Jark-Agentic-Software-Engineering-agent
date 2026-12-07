@@ -43,7 +43,7 @@ export function Reports({ repositoryId }: { repositoryId?: number }) {
                 <tr key={c.remediationId}>
                   <td>{c.remediationId}</td><td>{c.planId}</td><td>{c.remediationStatus}</td>
                   <td>{c.verificationStatus ?? 'n/a'}</td><td>{c.repairAttemptCount ?? 0}</td>
-                  <td>{c.patchCorrect ? 'yes' : 'no'}</td><td>{c.scopeCompliant ? 'yes' : 'no'}</td>
+                  <td>{c.patchCorrect ? 'yes' : 'no'}</td><td>{c.scopeCompliant ? 'yes' : 'no'}{c.withinScope === false ? ' (out of scope)' : ''}</td>
                 </tr>
               ))}</tbody>
             </table>
@@ -52,7 +52,7 @@ export function Reports({ repositoryId }: { repositoryId?: number }) {
       )}
       <div className="filter-row">{investigations.map((investigation) => <button key={investigation.id} onClick={() => load(investigation)}>{investigation.title}</button>)}</div>
       {!investigations.length && <div className="empty-state"><h2>No investigations yet.</h2><p>Start an investigation to generate a lifecycle report.</p></div>}
-      {report && <section className="panel"><p className="eyebrow">{report.overallStatus}</p><h2>{report.repositoryName}</h2><p>{report.executiveSummary}</p><pre className="code-block">{report.markdownReport}</pre></section>}
+      {report && <section className="panel"><p className="eyebrow">{report.overallStatus}</p><h2>{report.repositoryName}</h2>{report.repositoryUrl && <p className="mono muted">{report.repositoryUrl}</p>}<p>{report.executiveSummary}</p><pre className="code-block">{report.markdownReport}</pre></section>}
     </>}
   </section>
 }

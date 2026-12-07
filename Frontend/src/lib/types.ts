@@ -153,6 +153,7 @@ export interface EngineeringReport {
   reportId: string
   investigationId: number
   repositoryName: string
+  repositoryUrl?: string
   generatedAt: string
   overallStatus: string
   executiveSummary: string
@@ -274,6 +275,8 @@ export interface RemediationCaseResult {
   remediationId: number
   planId: number
   remediationStatus: string
+  withinScope?: boolean
+  completedAt?: string
   verificationStatus?: string
   repairAttemptCount?: number
   patchCorrect: boolean
