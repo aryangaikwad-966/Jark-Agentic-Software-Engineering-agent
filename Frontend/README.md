@@ -1,16 +1,31 @@
-# React + Vite
+# Jark Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + TypeScript + Vite single-page app for the Jark agentic engineering workflow:
+connect a repository, watch analysis, run investigations with live SSE traces, review
+findings/plans/approvals, execute approved remediations in the IDE-like workspace, and
+generate lifecycle reports.
 
-Currently, two official plugins are available:
+## Scripts
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `npm run dev` — Vite dev server (default http://localhost:5173)
+- `npm run build` — production build to `dist/`
+- `npm run lint` — ESLint (js/ts/tsx)
+- `npm run typecheck` — `tsc --noEmit`
+- `npm test` — Vitest unit tests (`src/**/*.test.*`)
+- `npm run test:e2e` — Playwright E2E flows A–G (`e2e/`, mocked backend API)
+- `npm run test:e2e:ui` — Playwright UI mode
 
-## React Compiler
+## Configuration
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- `VITE_API_BASE_URL` — backend base URL (default `http://localhost:8080`)
+- Auth token is stored in `localStorage` as `jark.accessToken` after login; it is sent only
+  in the `Authorization` header, including for SSE streams (fetch-based reader).
 
-## Expanding the ESLint configuration
+## Structure
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- `src/app` — shell, routing (hash-based), layout
+- `src/features` — landing, connect, analysis, overview, investigate, findings, plans,
+  execution, reports
+- `src/lib` — API client (`api.ts`), types, status helpers
+- `src/design` — JarkAvatar and UI primitives
+- `e2e/` — Playwright specs + in-memory backend mock (`mockApi.ts`)
