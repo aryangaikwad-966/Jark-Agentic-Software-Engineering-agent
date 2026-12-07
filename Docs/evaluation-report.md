@@ -21,7 +21,7 @@ Measured by `AgentBenchmarkRunner` (`com.example.Jark.agent.evaluation`) against
 | Evidence Validity | Cases containing all expected evidence fields / total cases | `evidenceValidityRate` |
 | Tool-call efficiency | Mean `TOOL_CALL` traces per successful investigation | `averageToolCalls` |
 | Investigation Success Rate | COMPLETED investigations / total cases | `investigationSuccessRate` |
-| Trace Quality | Mean decision iterations + persisted `AgentTrace` completeness per case | `averageIterations`, per-case trace records |
+| Trace Quality | Mean persisted `AgentTrace` records per case + trace completeness rate (cases with ≥1 DECISION and ≥1 TOOL_CALL step) | `averageTraceCount`, `traceQualityRate` |
 | Retrieval quality (supporting) | Recall@K, Precision@K, MRR, NDCG@K, context relevance, token efficiency | `RetrievalEvaluationReport` |
 
 Outcome classification (TP/FP/FN) is deterministic: a case is a TP when the investigation

@@ -78,7 +78,18 @@ public record AgentEvaluationMetrics(
     /**
      * Average latency per investigation (milliseconds).
      */
-    double averageLatencyMs
+    double averageLatencyMs,
+
+    /**
+     * Average number of persisted agent trace records per case.
+     */
+    double averageTraceCount,
+
+    /**
+     * Trace quality rate: share of cases whose trace contains at least one
+     * DECISION step and one TOOL_CALL step (observable agent activity).
+     */
+    double traceQualityRate
 ) {
     public AgentEvaluationMetrics {
         if (totalCases < 0) {
@@ -123,6 +134,12 @@ public record AgentEvaluationMetrics(
         if (averageLatencyMs < 0.0) {
             throw new IllegalArgumentException("averageLatencyMs cannot be negative");
         }
+        if (averageTraceCount < 0.0) {
+            throw new IllegalArgumentException("averageTraceCount cannot be negative");
+        }
+        if (traceQualityRate < 0.0 || traceQualityRate > 1.0) {
+            throw new IllegalArgumentException("traceQualityRate must be between 0.0 and 1.0");
+        }
     }
 
     /**
@@ -130,7 +147,7 @@ public record AgentEvaluationMetrics(
      */
     public static AgentEvaluationMetrics empty() {
         return new AgentEvaluationMetrics(
-                0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, 0L, 0.0);
+                0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, 0L, 0.0, 0.0, 0.0);
     }
 
     /**
@@ -164,11 +181,16 @@ public record AgentEvaluationMetrics(
                 ## Performance
                 - **Total Latency:** %d ms
                 - **Average Latency:** %.2f ms
+                
+                ## Trace Quality
+                - **Average Trace Count:** %.2f
+                - **Trace Quality Rate:** %.2f%%
                 """,
                 totalCases, truePositives, falsePositives, falseNegatives, investigationSuccessRate * 100,
                 precision, recall, f1Score,
                 averageToolCalls, averageIterations, averageConfidence,
                 evidenceValidCases, evidenceValidityRate * 100,
-                totalLatencyMs, averageLatencyMs);
+                totalLatencyMs, averageLatencyMs,
+                averageTraceCount, traceQualityRate * 100);
     }
 }
