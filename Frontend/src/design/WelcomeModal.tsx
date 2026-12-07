@@ -7,7 +7,7 @@ import { JarkAvatar } from './JarkAvatar'
  * materializes and boots through a showcase of jark.avatar.json states
  * before settling into idle and revealing the app.
  */
-const SCAN_MS = 600
+const SCAN_MS = 400
 
 const BOOT_SEQUENCE: Array<{ state: AvatarState; ms: number }> = [
   { state: 'curious', ms: 350 },
