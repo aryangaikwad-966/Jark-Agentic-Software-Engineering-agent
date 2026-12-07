@@ -10,9 +10,9 @@ import { JarkAvatar } from './JarkAvatar'
  * definition; no frames are hardcoded.
  */
 const INTRO_SEQUENCE: Array<{ state: AvatarState; ms: number }> = [
-  { state: 'sleeping', ms: 600 },
-  { state: 'waking', ms: 1000 },
-  { state: 'curious', ms: 600 },
+  { state: 'sleeping', ms: 500 },
+  { state: 'waking', ms: 900 },
+  { state: 'curious', ms: 500 },
   { state: 'celebrate', ms: 1000 },
 ]
 

@@ -86,9 +86,9 @@
 .welcome-avatar-stage .avatar-body{animation:avatar-materialize 1.5s cubic-bezier(.2,.8,.2,1) both,breathe 4.2s ease-in-out 1.5s infinite}
 .welcome-avatar-stage .avatar-floor{animation:aura-bloom 1.5s .15s cubic-bezier(.2,.8,.2,1) both}
 .welcome-avatar-stage .avatar-eye{animation:eyes-power-on .9s 1.1s cubic-bezier(.2,.8,.2,1) both}
-.welcome-avatar-title{animation:intro-rise .6s 2.4s cubic-bezier(.2,.8,.2,1) both}
-.welcome-avatar-sub{animation:intro-rise .6s 2.6s cubic-bezier(.2,.8,.2,1) both}
-.welcome-avatar-cta{animation:intro-rise .6s 3.0s cubic-bezier(.2,.8,.2,1) both}
+.welcome-avatar-title{animation:intro-rise .6s 2.2s cubic-bezier(.2,.8,.2,1) both}
+.welcome-avatar-sub{animation:intro-rise .6s 2.4s cubic-bezier(.2,.8,.2,1) both}
+.welcome-avatar-cta{animation:intro-rise .6s 2.8s cubic-bezier(.2,.8,.2,1) both}
 @media(prefers-reduced-motion:reduce){
   .welcome-avatar-stage .avatar-aura,.welcome-avatar-stage .avatar-body,.welcome-avatar-stage .avatar-floor,.welcome-avatar-title,.welcome-avatar-sub,.welcome-avatar-cta,.welcome-avatar-stage .avatar-eye{animation:none}
 }
