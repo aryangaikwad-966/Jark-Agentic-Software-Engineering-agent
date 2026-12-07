@@ -214,6 +214,9 @@ export async function installMockApi(page: Page, overrides: Partial<MockState> =
     if (method === 'GET' && /\/investigations\/\d+\/analysis$/.test(path)) {
       return json(route, 200, ok({ hypotheses: [], challenges: [], modelExecutions: [] }))
     }
+    if (method === 'GET' && /\/investigations\/\d+\/reproduction-tests$/.test(path)) {
+      return json(route, 200, ok([]))
+    }
 
     // Findings
     if (method === 'GET' && /\/repositories\/1\/findings$/.test(path)) {
@@ -319,6 +322,7 @@ export async function authenticate(page: Page) {
 /** Drives the Connect → Analysis → Overview path with a READY repository. */
 export async function connectRepository(page: Page) {
   await page.goto('/')
+  await page.getByRole('button', { name: 'Get started' }).click()
   await page.getByRole('button', { name: 'Connect a repository' }).click()
   await page.getByLabel('Repository URL').fill('https://github.com/org/demo-repo.git')
   await page.getByLabel('Branch').fill('main')

@@ -86,22 +86,31 @@ public class EvidenceEngine {
         return savedFinding;
     }
 
+    /**
+     * Attaches a single deterministic evidence item to an existing finding.
+     * Used e.g. by reproduction-test execution to record its outcome.
+     */
+    @Transactional
+    public void attachEvidence(Finding finding, EvidenceItem item) {
+        Evidence evidence = new Evidence();
+        evidence.setFinding(finding);
+        evidence.setEvidenceSource(item.source());
+        evidence.setEvidenceType(item.evidenceType());
+        evidence.setContent(item.content());
+        evidence.setConfidence(item.confidenceScore() != null ? item.confidenceScore() : 1.0);
+
+        populateMetadataFields(evidence, item);
+        setEvidenceMetadataJson(evidence, item);
+
+        evidenceRepository.save(evidence);
+    }
+
     private void saveEvidenceReferences(Finding savedFinding, StructuredFinding structuredFinding) {
         if (structuredFinding.evidenceReferences() == null) {
             return;
         }
         for (EvidenceItem item : structuredFinding.evidenceReferences()) {
-            Evidence evidence = new Evidence();
-            evidence.setFinding(savedFinding);
-            evidence.setEvidenceSource(item.source());
-            evidence.setEvidenceType(item.evidenceType());
-            evidence.setContent(item.content());
-            evidence.setConfidence(item.confidenceScore() != null ? item.confidenceScore() : 1.0);
-
-            populateMetadataFields(evidence, item);
-            setEvidenceMetadataJson(evidence, item);
-
-            evidenceRepository.save(evidence);
+            attachEvidence(savedFinding, item);
         }
     }
 

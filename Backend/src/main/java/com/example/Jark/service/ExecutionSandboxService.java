@@ -129,6 +129,56 @@ public class ExecutionSandboxService {
     }
 
     /**
+     * Result of a sandbox command: exit code plus combined stdout/stderr.
+     * Unlike {@link #executeCommand}, non-zero exit codes do NOT throw — callers
+     * that need to inspect failing output (e.g. test runners) use this.
+     */
+    public record CommandResult(int exitCode, String output) {
+    }
+
+    /**
+     * Executes a command inside the sandbox container, returning the exit code
+     * and combined output even when the command fails.
+     *
+     * @param containerId the container ID
+     * @param command the command to execute
+     * @return the command result (never throws on non-zero exit)
+     */
+    public CommandResult executeCommandWithResult(String containerId, String... command) {
+        log.info("Executing command in container {}: {}", containerId, String.join(" ", command));
+
+        try {
+            String execId = dockerClient.execCreateCmd(containerId)
+                    .withAttachStdout(true)
+                    .withAttachStderr(true)
+                    .withCmd(command)
+                    .exec()
+                    .getId();
+            ByteArrayOutputStream stdout = new ByteArrayOutputStream();
+            ByteArrayOutputStream stderr = new ByteArrayOutputStream();
+            try (ExecStartResultCallback callback = new ExecStartResultCallback(stdout, stderr)) {
+                boolean completed = dockerClient.execStartCmd(execId)
+                        .withDetach(false)
+                        .withTty(false)
+                        .exec(callback)
+                        .awaitCompletion(timeoutSeconds, TimeUnit.SECONDS);
+                if (!completed) {
+                    return new CommandResult(124, "Command timed out after " + timeoutSeconds + " seconds\n"
+                            + stdout + stderr);
+                }
+            }
+            Long exitCode = dockerClient.inspectExecCmd(execId).exec().getExitCodeLong();
+            String output = stdout.toString(java.nio.charset.StandardCharsets.UTF_8)
+                    + stderr.toString(java.nio.charset.StandardCharsets.UTF_8);
+            return new CommandResult(exitCode == null ? -1 : exitCode.intValue(), output);
+
+        } catch (Exception e) {
+            log.error("Failed to execute command in container {}: {}", containerId, e.getMessage(), e);
+            throw new RuntimeException("Failed to execute command: " + e.getMessage(), e);
+        }
+    }
+
+    /**
      * Executes a command inside the sandbox container.
      *
      * @param containerId the container ID

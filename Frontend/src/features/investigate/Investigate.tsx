@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { JarkAvatar } from '../../design/JarkAvatar'
 import { investigationApi, subscribeToInvestigationEvents } from '../../lib/api'
-import type { AgentTrace, InvestigationAnalysis } from '../../lib/types'
+import type { AgentTrace, InvestigationAnalysis, ReproductionTestView } from '../../lib/types'
 
 const TERMINAL_STATUSES = new Set(['COMPLETED', 'FAILED_INSUFFICIENT_EVIDENCE', 'REJECTED_OUT_OF_SCOPE'])
 
@@ -13,6 +13,7 @@ export function Investigate({ repositoryId }: { repositoryId?: number }) {
   const [status, setStatus] = useState('Ready')
   const [error, setError] = useState<string>()
   const [analysis, setAnalysis] = useState<InvestigationAnalysis>()
+  const [reproTests, setReproTests] = useState<ReproductionTestView[]>([])
 
   useEffect(() => {
     const token = localStorage.getItem('jark.accessToken')
@@ -29,8 +30,10 @@ export function Investigate({ repositoryId }: { repositoryId?: number }) {
         if (!latest) return
         const result = await investigationApi.analysis(repositoryId, latest.id, token)
         setAnalysis(result)
+        const repro = await investigationApi.reproductionTests(repositoryId, latest.id, token)
+        setReproTests(repro)
       })
-      .catch(() => setAnalysis(undefined))
+      .catch(() => { setAnalysis(undefined); setReproTests([]) })
   }, [repositoryId, status])
 
   const submit = async (event: React.FormEvent) => {
@@ -89,6 +92,21 @@ export function Investigate({ repositoryId }: { repositoryId?: number }) {
           </div>
         ))}
         {analysis.hypotheses.length === 0 && <p className="muted">No hypotheses were produced by the configured models.</p>}
+      </div>
+    )}
+    {reproTests.length > 0 && (
+      <div className="analysis-panel">
+        <h2>Reproduction tests</h2>
+        {reproTests.map((t) => (
+          <div className="hypothesis-card" key={t.id}>
+            <div className="hypothesis-head">
+              <strong>{t.testClassName ?? 'reproduction test'}</strong>
+              <span className={`status-chip status-${(t.outcome ?? 'pending').toLowerCase()}`}>{t.outcome ?? 'PENDING'}</span>
+            </div>
+            <p className="muted">{t.phase} · {t.testFilePath}{t.expectedBehavior ? ` · ${t.expectedBehavior}` : ''}</p>
+            {t.failureAnalysis && <p className="challenge-line">{t.failureAnalysis}</p>}
+          </div>
+        ))}
       </div>
     )}
     <div className="prompt-chips">{['Understand this repository', 'Investigate an issue', 'Explain verification'].map((prompt) => <button key={prompt} onClick={() => setMessage(prompt)}>{prompt}</button>)}</div>

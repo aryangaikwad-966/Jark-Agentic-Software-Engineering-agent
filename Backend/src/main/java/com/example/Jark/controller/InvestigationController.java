@@ -18,6 +18,7 @@ import com.example.Jark.dto.ApiResponse;
 import com.example.Jark.dto.investigation.AgentTraceResponse;
 import com.example.Jark.dto.investigation.CreateInvestigationRequest;
 import com.example.Jark.dto.investigation.InvestigationAnalysisResponse;
+import com.example.Jark.dto.investigation.ReproductionTestResponse;
 import com.example.Jark.dto.investigation.InvestigationResponse;
 import com.example.Jark.entity.CodeRepository;
 import com.example.Jark.exception.ResourceNotFoundException;
@@ -28,6 +29,7 @@ import com.example.Jark.repository.HypothesisEvidenceRepository;
 import com.example.Jark.repository.HypothesisRepository;
 import com.example.Jark.repository.InvestigationRepository;
 import com.example.Jark.repository.ModelExecutionRepository;
+import com.example.Jark.repository.ReproductionTestRepository;
 import com.example.Jark.security.AuthenticatedUser;
 import com.example.Jark.service.InvestigationEventService;
 import com.example.Jark.service.InvestigationLaunchService;
@@ -47,6 +49,7 @@ public class InvestigationController {
     private final ChallengeResultRepository challengeResultRepository;
     private final ModelExecutionRepository modelExecutionRepository;
     private final HypothesisEvidenceRepository hypothesisEvidenceRepository;
+    private final ReproductionTestRepository reproductionTestRepository;
 
     public InvestigationController(
             CodeRepositoryRepository codeRepositoryRepository,
@@ -57,7 +60,8 @@ public class InvestigationController {
             HypothesisRepository hypothesisRepository,
             ChallengeResultRepository challengeResultRepository,
             ModelExecutionRepository modelExecutionRepository,
-            HypothesisEvidenceRepository hypothesisEvidenceRepository) {
+            HypothesisEvidenceRepository hypothesisEvidenceRepository,
+            ReproductionTestRepository reproductionTestRepository) {
         this.codeRepositoryRepository = codeRepositoryRepository;
         this.investigationRepository = investigationRepository;
         this.agentTraceRepository = agentTraceRepository;
@@ -67,6 +71,7 @@ public class InvestigationController {
         this.challengeResultRepository = challengeResultRepository;
         this.modelExecutionRepository = modelExecutionRepository;
         this.hypothesisEvidenceRepository = hypothesisEvidenceRepository;
+        this.reproductionTestRepository = reproductionTestRepository;
     }
 
     @PostMapping
@@ -124,6 +129,18 @@ public class InvestigationController {
                 modelExecutionRepository.findByInvestigationIdOrderByCreatedAtAsc(investigationId).stream()
                         .map(InvestigationAnalysisResponse.ModelExecutionView::from).toList());
         return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @GetMapping("/{investigationId}/reproduction-tests")
+    public ResponseEntity<ApiResponse<List<ReproductionTestResponse>>> reproductionTests(
+            @PathVariable Long repositoryId,
+            @PathVariable Long investigationId,
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        requireOwnedInvestigation(repositoryId, investigationId, authenticatedUser);
+        List<ReproductionTestResponse> tests = reproductionTestRepository
+                .findByInvestigationIdOrderByCreatedAtAsc(investigationId).stream()
+                .map(ReproductionTestResponse::from).toList();
+        return ResponseEntity.ok(ApiResponse.success(tests));
     }
 
     @GetMapping(value = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
