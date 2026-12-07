@@ -11,6 +11,7 @@ import { Reports } from '../features/reports/Reports'
 import { UnavailablePanel } from '../design/UnavailablePanel'
 import type { Page, RepositoryStatus } from '../lib/types'
 import { AppLayout } from './AppLayout'
+import { WelcomeModal } from '../design/WelcomeModal'
 
 const validPages: Page[] = ['landing', 'connect', 'analysis', 'overview', 'investigate', 'findings', 'plans', 'execution', 'verification', 'reports', 'history', 'settings']
 function readPage(): Page { const candidate = window.location.hash.slice(1) as Page; return validPages.includes(candidate) ? candidate : 'landing' }
@@ -21,6 +22,8 @@ export function App() {
   const [repositoryName, setRepositoryName] = useState<string>()
   const [repositoryStatus, setRepositoryStatus] = useState<RepositoryStatus>()
   const [theme, setTheme] = useState<'dark' | 'light'>(() => localStorage.getItem('jark.theme') === 'light' ? 'light' : 'dark')
+  const [showWelcome, setShowWelcome] = useState(() => localStorage.getItem('jark.welcomeSeen') !== 'true')
+  const closeWelcome = () => { localStorage.setItem('jark.welcomeSeen', 'true'); setShowWelcome(false) }
   const navigate = (next: Page) => { window.location.hash = next; setPage(next) }
   useEffect(() => { const sync = () => setPage(readPage()); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync) }, [])
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('jark.theme', theme) }, [theme])
@@ -42,5 +45,8 @@ export function App() {
     const [title, detail] = details[page]
     return <UnavailablePanel title={title} detail={detail} />
   })()
-  return <AppLayout page={page} navigate={navigate} repository={repositoryName} theme={theme} toggleTheme={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}>{screen}</AppLayout>
+  return <>
+    <AppLayout page={page} navigate={navigate} repository={repositoryName} theme={theme} toggleTheme={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')} onHelp={() => setShowWelcome(true)}>{screen}</AppLayout>
+    {showWelcome && <WelcomeModal onClose={closeWelcome} />}
+  </>
 }

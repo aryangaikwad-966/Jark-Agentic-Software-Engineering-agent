@@ -316,6 +316,7 @@ export async function authenticate(page: Page) {
     localStorage.setItem('jark.accessToken', 'e2e-token')
     localStorage.setItem('jark.username', 'e2e-user')
     localStorage.setItem('jark.userId', '1')
+    localStorage.setItem('jark.welcomeSeen', 'true')
   })
 }
 
