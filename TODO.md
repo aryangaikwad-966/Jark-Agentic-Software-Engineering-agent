@@ -1310,7 +1310,7 @@ Progress notes:
 
 ## Phase 28 — Release Engineering
 
-### [ ] VXC-270 — Final Polish and Documentation
+### [/] VXC-270 — Final Polish and Documentation
 Priority: P0
 Phase: 28
 Dependencies: VXC-260
@@ -1327,6 +1327,14 @@ Tasks:
 
 Deliverables:
 - Final v1.0 release tag.
+
+Progress notes:
+- Root `README.md` extended with Testing, Evaluation, Demo, and Docs/ADR sections; `Frontend/README.md` rewritten (was Vite boilerplate).
+- Created `Docs/adr/` with six ADRs: JavaParser AST, JGraphT dependency graph, hybrid RAG over GraphRAG, single adaptive agent, Docker sandbox execution, MySQL as supporting infrastructure.
+- Demo repository: `Backend/src/test/resources/fixtures/security-bug-repo` (missing `@PreAuthorize` on `UserController.deleteUser`).
+- Demo scenarios recorded in `Docs/demo-scenarios.md` mapping flows A–G to live demo steps.
+- `docker-compose.yml` validated as YAML; live `docker compose up` verification still requires a Docker host.
+- REMAINING: run `docker compose up -d` on a fresh machine to confirm clean start; create/push the `v1.0.0` tag once VXC-260 live benchmark numbers are captured.
 
 ---
 
