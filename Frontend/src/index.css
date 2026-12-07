@@ -81,3 +81,5 @@
 .data-table{width:100%;border-collapse:collapse;margin-top:14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.78rem}
 .data-table th{text-align:left;color:var(--text-secondary);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--border)}
 .data-table td{padding:8px 10px;border-bottom:1px solid var(--border);color:var(--text)}
+.repro-source{margin-top:8px}
+.repro-source summary{cursor:pointer;color:var(--accent);font-size:.8rem}

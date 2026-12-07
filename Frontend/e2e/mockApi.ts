@@ -193,6 +193,9 @@ export async function installMockApi(page: Page, overrides: Partial<MockState> =
     if (method === 'POST' && path === '/api/v1/repositories') {
       return json(route, 201, ok({ id: 1, name: 'demo-repo', status: 'PENDING' }, 'Repository registered and ingestion started'))
     }
+    if (method === 'GET' && path === '/api/v1/repositories/1') {
+      return json(route, 200, ok({ id: 1, userId: 1, name: 'demo-repo', url: 'https://github.com/org/demo-repo.git', branch: 'main', status: 'READY', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }))
+    }
     if (method === 'GET' && path === '/api/v1/repositories/1/status') {
       return json(route, 200, ok({
         id: 1,

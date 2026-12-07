@@ -57,7 +57,7 @@ export function Investigate({ repositoryId }: { repositoryId?: number }) {
     </div>
     <div className="chat-log" role="log" aria-live="polite">
       {sent && <p className="message user">{sent}</p>}
-      {traces.map((trace) => <p className="message agent" key={trace.id}><strong>{trace.stepType}</strong> · {trace.description}</p>)}
+      {traces.map((trace) => <p className="message agent" key={trace.id}><strong>{trace.stepType}</strong> · {trace.description}{trace.observation ? <span className="muted"> — {trace.observation}</span> : null}</p>)}
       {!sent && <p className="empty-copy">No investigation yet. Choose a starter prompt or ask a focused repository question.</p>}
       {error && <p className="notice" role="alert">{error}</p>}
     </div>
@@ -65,7 +65,7 @@ export function Investigate({ repositoryId }: { repositoryId?: number }) {
       <div className="analysis-panel">
         <h2>Multi-model analysis</h2>
         {analysis.modelExecutions.length > 0 && (
-          <p className="muted">Models: {analysis.modelExecutions.map((m) => `${m.modelId} (${m.success ? 'ok' : 'failed'})`).join(', ')}</p>
+          <p className="muted">Models: {analysis.modelExecutions.map((m) => `${m.modelId} (${m.success ? `ok${m.latencyMs != null ? `, ${m.latencyMs}ms` : ''}${m.attempts > 1 ? `, ${m.attempts} attempts` : ''}` : `failed${m.error ? `: ${m.error}` : ''}`})`).join(', ')}</p>
         )}
         {analysis.hypotheses.map((h) => (
           <div className="hypothesis-card" key={h.id}>
@@ -74,6 +74,13 @@ export function Investigate({ repositoryId }: { repositoryId?: number }) {
               <span className={`status-chip status-${h.status.toLowerCase()}`}>{h.status}</span>
             </div>
             <p className="muted">proposed by {h.originModelName}{typeof h.confidence === 'number' ? ` · confidence ${h.confidence.toFixed(2)}` : ''}</p>
+            {(h.proposals ?? []).length > 0 && (
+              <ul className="evidence-list">
+                {(h.proposals ?? []).map((p, i) => (
+                  <li key={i}><span className="muted">[proposal]</span> {String(p.action ?? p.description ?? JSON.stringify(p)).slice(0, 200)}</li>
+                ))}
+              </ul>
+            )}
             {(h.evidence ?? []).length > 0 && (
               <ul className="evidence-list">
                 {(h.evidence ?? []).map((e) => (
@@ -105,8 +112,9 @@ export function Investigate({ repositoryId }: { repositoryId?: number }) {
               <strong>{t.testClassName ?? 'reproduction test'}</strong>
               <span className={`status-chip status-${(t.outcome ?? 'pending').toLowerCase()}`}>{t.outcome ?? 'PENDING'}</span>
             </div>
-            <p className="muted">{t.phase} · {t.testFilePath}{t.expectedBehavior ? ` · ${t.expectedBehavior}` : ''}</p>
+            <p className="muted">{t.phase} · {t.testFilePath}{t.testClassName ? ` · ${t.testClassName}` : ''}{t.expectedBehavior ? ` · ${t.expectedBehavior}` : ''}{t.executedAt ? ` · ran ${new Date(t.executedAt).toLocaleString()}` : ''}{t.exitCode != null ? ` · exit ${t.exitCode}` : ''}</p>
             {t.failureAnalysis && <p className="challenge-line">{t.failureAnalysis}</p>}
+            {t.testSource && <details className="repro-source"><summary>View generated test source</summary><pre className="code-block">{t.testSource}</pre></details>}
           </div>
         ))}
       </div>
