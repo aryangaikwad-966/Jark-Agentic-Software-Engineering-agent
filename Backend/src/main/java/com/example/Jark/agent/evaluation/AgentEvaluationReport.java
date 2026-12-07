@@ -111,7 +111,18 @@ public record AgentEvaluationReport(
         /**
          * Error message if the investigation failed.
          */
-        String errorMessage
+        String errorMessage,
+
+        /**
+         * Number of persisted agent trace records produced by the investigation.
+         */
+        int traceCount,
+
+        /**
+         * Whether the trace shows observable agent activity
+         * (at least one DECISION and one TOOL_CALL step).
+         */
+        boolean traceComplete
     ) {
         public AgentCaseResult {
             if (benchmarkCase == null) {
@@ -146,6 +157,7 @@ public record AgentEvaluationReport(
                 sb.append("**Average Confidence:** ").append(String.format("%.2f", averageConfidence)).append("\n");
                 sb.append("**Evidence Valid:** ").append(evidenceValid ? "✅" : "❌").append("\n");
                 sb.append("**Latency:** ").append(latencyMs).append(" ms\n");
+                sb.append("**Traces:** ").append(traceCount).append(traceComplete ? " (complete)" : " (incomplete)").append("\n");
             }
             
             if (errorMessage != null) {

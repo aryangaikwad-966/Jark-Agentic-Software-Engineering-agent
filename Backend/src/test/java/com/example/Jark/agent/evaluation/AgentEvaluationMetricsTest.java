@@ -35,7 +35,7 @@ class AgentEvaluationMetricsTest {
                 totalCases, truePositives, falsePositives, falseNegatives, investigationSuccessRate,
                 averageToolCalls, averageIterations, averageConfidence,
                 evidenceValidCases, evidenceValidityRate, precision, recall, f1Score,
-                totalLatencyMs, averageLatencyMs);
+                totalLatencyMs, averageLatencyMs, 4.0, 0.9);
 
         // Assert
         assertEquals(totalCases, metrics.totalCases());
@@ -83,7 +83,7 @@ class AgentEvaluationMetricsTest {
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () -> {
             new AgentEvaluationMetrics(
-                    -1, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, 0L, 0.0);
+                    -1, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, 0L, 0.0, 0.0, 0.0);
         });
     }
 
@@ -92,7 +92,7 @@ class AgentEvaluationMetricsTest {
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () -> {
             new AgentEvaluationMetrics(
-                    10, 8, 2, 0, 1.5, 0.0, 0.0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, 0L, 0.0);
+                    10, 8, 2, 0, 1.5, 0.0, 0.0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, 0L, 0.0, 0.0, 0.0);
         });
     }
 
@@ -101,7 +101,7 @@ class AgentEvaluationMetricsTest {
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () -> {
             new AgentEvaluationMetrics(
-                    10, 8, 2, 0, 0.8, -1.0, 0.0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, 0L, 0.0);
+                    10, 8, 2, 0, 0.8, -1.0, 0.0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, 0L, 0.0, 0.0, 0.0);
         });
     }
 
@@ -110,7 +110,7 @@ class AgentEvaluationMetricsTest {
         // Act & Assert
         assertThrows(IllegalArgumentException.class, () -> {
             new AgentEvaluationMetrics(
-                    10, 8, 2, 0, 0.8, 0.0, 0.0, 1.5, 0, 0.0, 0.0, 0.0, 0.0, 0L, 0.0);
+                    10, 8, 2, 0, 0.8, 0.0, 0.0, 1.5, 0, 0.0, 0.0, 0.0, 0.0, 0L, 0.0, 0.0, 0.0);
         });
     }
 
@@ -118,7 +118,7 @@ class AgentEvaluationMetricsTest {
     void agentEvaluationMetrics_toMarkdown_generatesReport() {
         // Arrange
         AgentEvaluationMetrics metrics = new AgentEvaluationMetrics(
-                10, 8, 1, 1, 0.8, 5.5, 3.2, 0.85, 7, 0.7, 0.89, 0.89, 0.89, 5000L, 500.0);
+                10, 8, 1, 1, 0.8, 5.5, 3.2, 0.85, 7, 0.7, 0.89, 0.89, 0.89, 5000L, 500.0, 4.0, 0.9);
 
         // Act
         String markdown = metrics.toMarkdown();

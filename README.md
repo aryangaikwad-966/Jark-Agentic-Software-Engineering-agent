@@ -170,6 +170,38 @@ Jark follows a professional Git workflow:
 - **Docs/PRD.md** - Product Requirements Document (locked)
 - **Docs/Design doc.md** - UI/UX Design Document (locked)
 - **Docs/Tech doc.md** - Technical Design Document (locked)
+- **Docs/evaluation-report.md** - Final evaluation metrics, definitions, and run commands
+- **Docs/demo-scenarios.md** - Recorded demo paths (flows A–G) for presentation
+- **Docs/adr/** - Architecture Decision Records
+- **Frontend/e2e/** - Playwright E2E suite covering flows A–G
+
+## Testing
+
+**Backend** (`Backend/`):
+```bash
+./mvnw clean verify -Dspring.profiles.active=test   # unit + integration (needs Docker for Testcontainers)
+./mvnw test -Dtest=RemediationBenchmarkRunnerTest   # evaluation metric unit tests
+```
+
+**Frontend** (`Frontend/`):
+```bash
+npm test              # Vitest unit tests
+npm run typecheck     # tsc --noEmit
+npm run lint          # ESLint
+npm run test:e2e      # Playwright flows A–G (mocked backend; CI runs on release branches)
+```
+
+## Evaluation
+
+Investigation and remediation are measured independently — see
+`Docs/evaluation-report.md` for metric definitions and commands. Remediation metrics are also
+exposed live at `GET /api/v1/repositories/{id}/evaluations/remediation`.
+
+## Demo
+
+`Backend/src/test/resources/fixtures/security-bug-repo` is a seeded demo repository
+(missing `@PreAuthorize` on `UserController.deleteUser`). Demo scripts are in
+`Docs/demo-scenarios.md`.
 
 ## Technology Protection
 

@@ -43,6 +43,8 @@ public class AgentBenchmarkRunner {
         double totalConfidence = 0.0;
         int evidenceValidCases = 0;
         long totalLatency = 0L;
+        int totalTraceCount = 0;
+        int traceCompleteCases = 0;
         
         for (AgentBenchmarkCase benchmarkCase : dataset.cases()) {
             log.info("Running benchmark case: {}", benchmarkCase.caseId());
@@ -66,6 +68,10 @@ public class AgentBenchmarkRunner {
                 default -> throw new IllegalStateException("Unexpected outcome: " + result.outcome());
             }
             totalLatency += result.latencyMs();
+            totalTraceCount += result.traceCount();
+            if (result.traceComplete()) {
+                traceCompleteCases++;
+            }
         }
         
         // Calculate aggregate metrics
@@ -75,6 +81,8 @@ public class AgentBenchmarkRunner {
         double averageConfidence = tp > 0 ? totalConfidence / tp : 0.0;
         double evidenceValidityRate = totalCases > 0 ? (double) evidenceValidCases / totalCases : 0.0;
         double averageLatency = totalCases > 0 ? (double) totalLatency / totalCases : 0.0;
+        double averageTraceCount = totalCases > 0 ? (double) totalTraceCount / totalCases : 0.0;
+        double traceQualityRate = totalCases > 0 ? (double) traceCompleteCases / totalCases : 0.0;
         
         // Precision, Recall, F1
         double precision = (tp + fp) > 0 ? (double) tp / (tp + fp) : 0.0;
@@ -96,7 +104,9 @@ public class AgentBenchmarkRunner {
                 recall,
                 f1Score,
                 totalLatency,
-                averageLatency
+                averageLatency,
+                averageTraceCount,
+                traceQualityRate
         );
         
         AgentEvaluationReport report = new AgentEvaluationReport(
@@ -152,6 +162,9 @@ public class AgentBenchmarkRunner {
                     actualFinding
             );
             
+            boolean traceComplete = traces.stream().anyMatch(trace -> "DECISION".equals(trace.getStepType()))
+                    && toolCallCount > 0;
+
             return new AgentEvaluationReport.AgentCaseResult(
                     benchmarkCase,
                     outcome,
@@ -161,7 +174,9 @@ public class AgentBenchmarkRunner {
                     averageConfidence,
                     evidenceValid,
                     latency,
-                    null // No error message
+                    null, // No error message
+                    traces.size(),
+                    traceComplete
             );
             
         } catch (Exception e) {
@@ -177,7 +192,9 @@ public class AgentBenchmarkRunner {
                     0.0,
                     false,
                     latency,
-                    e.getMessage()
+                    e.getMessage(),
+                    0,
+                    false
             );
         }
     }
