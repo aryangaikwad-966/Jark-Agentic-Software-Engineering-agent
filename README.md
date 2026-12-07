@@ -225,6 +225,33 @@ traces, and exposed at
 The 16-scenario comparison dataset lives at
 `Backend/src/test/resources/evaluation/multillm-scenarios.json`.
 
+## Reproduction Tests
+
+After a finding is recorded, Jark generates a targeted JUnit 5 reproduction
+test from the reported problem, repository source, confirmed evidence and
+multi-LLM hypotheses, then executes it inside the Docker sandbox against a
+**scratch copy** of the workspace — the original repository is never modified.
+
+The generated source is strictly validated (must live under `src/test/java`,
+contain a real `@Test` with assertions, and must not contain `System.exit`,
+file mutations, `@Disabled`, assumptions, or static mocking). Maven output is
+then classified — a failing test is **never** treated as proof of the defect:
+
+| Outcome | Meaning |
+|---|---|
+| `DEFECT_REPRODUCED` | Assertion failure attributable to the generated test |
+| `DEFECT_NOT_REPRODUCED` | Test passed — defect absent or already fixed |
+| `TEST_INVALID` | Compilation error, missing test, or unrelated/non-assertion failure |
+| `TEST_EXECUTION_BLOCKED` | Docker/sandbox infrastructure unavailable |
+| `INSUFFICIENT_EVIDENCE` | No workspace or the model could not produce a usable test |
+
+Results are persisted (`reproduction_tests`), streamed as agent traces, attached
+to the finding as `REPRODUCTION_TEST` evidence, exposed at
+`GET /api/v1/repositories/{id}/investigations/{iid}/reproduction-tests`, and
+after a passed remediation the **same stored test source** is re-executed as an
+`AFTER_FIX` run. Regression coverage comes from the existing `mvn verify`
+gates, which run the repository's full test suite on every remediation.
+
 ## Evaluation
 
 Investigation and remediation are measured independently — see

@@ -1,4 +1,4 @@
-import type { AgentTrace, ApiEnvelope, ApiFinding, EngineeringPlan, EngineeringReport, ExecutionEventPayload, InvestigationAnalysis, InvestigationSummary, Remediation, RepositoryStatus, VerificationResult } from './types'
+import type { AgentTrace, ApiEnvelope, ApiFinding, EngineeringPlan, EngineeringReport, ExecutionEventPayload, InvestigationAnalysis, InvestigationSummary, Remediation, RepositoryStatus, ReproductionTestView, VerificationResult } from './types'
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
 
@@ -42,6 +42,7 @@ export const investigationApi = {
   }, token),
   list: (repositoryId: number, token: string) => request<InvestigationSummary[]>(`/api/v1/repositories/${repositoryId}/investigations`, {}, token),
   analysis: (repositoryId: number, investigationId: number, token: string) => request<InvestigationAnalysis>(`/api/v1/repositories/${repositoryId}/investigations/${investigationId}/analysis`, {}, token),
+  reproductionTests: (repositoryId: number, investigationId: number, token: string) => request<ReproductionTestView[]>(`/api/v1/repositories/${repositoryId}/investigations/${investigationId}/reproduction-tests`, {}, token),
 }
 
 export const findingApi = {

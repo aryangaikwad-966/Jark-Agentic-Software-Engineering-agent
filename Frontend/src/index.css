@@ -46,3 +46,7 @@
 .challenge-line{margin:6px 0 0;font-size:13px;color:var(--text-secondary)}
 .evidence-list{margin:8px 0 0;padding-left:18px;font-size:12px;color:var(--text-secondary)}
 .evidence-list li{margin:4px 0;word-break:break-word}
+.status-defect_reproduced{color:#ff7b72}
+.status-defect_not_reproduced{color:var(--accent)}
+.status-test_invalid,.status-test_execution_blocked{color:var(--warning,#d29922)}
+.status-insufficient_evidence{color:var(--text-secondary)}

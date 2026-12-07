@@ -212,3 +212,21 @@ export interface InvestigationAnalysis {
   challenges: ChallengeView[]
   modelExecutions: ModelExecutionView[]
 }
+
+export interface ReproductionTestView {
+  id: number
+  investigationId?: number
+  findingId?: number
+  hypothesisId?: number
+  phase: string
+  testFilePath?: string
+  testPackage?: string
+  testClassName?: string
+  expectedBehavior?: string
+  testSource?: string
+  outcome?: string
+  failureAnalysis?: string
+  exitCode?: number
+  executedAt?: string
+  createdAt: string
+}

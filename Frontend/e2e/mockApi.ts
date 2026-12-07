@@ -214,6 +214,9 @@ export async function installMockApi(page: Page, overrides: Partial<MockState> =
     if (method === 'GET' && /\/investigations\/\d+\/analysis$/.test(path)) {
       return json(route, 200, ok({ hypotheses: [], challenges: [], modelExecutions: [] }))
     }
+    if (method === 'GET' && /\/investigations\/\d+\/reproduction-tests$/.test(path)) {
+      return json(route, 200, ok([]))
+    }
 
     // Findings
     if (method === 'GET' && /\/repositories\/1\/findings$/.test(path)) {

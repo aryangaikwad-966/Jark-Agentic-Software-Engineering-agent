@@ -14,6 +14,7 @@ import com.example.Jark.agent.dto.RequestClassification;
 import com.example.Jark.agent.llm.MultiModelInvestigationService;
 import com.example.Jark.entity.AgentTrace;
 import com.example.Jark.entity.CodeRepository;
+import com.example.Jark.entity.Finding;
 import com.example.Jark.entity.Investigation;
 import com.example.Jark.repository.AgentTraceRepository;
 import com.example.Jark.repository.CodeRepositoryRepository;
@@ -24,6 +25,7 @@ import com.example.Jark.evidence.model.StructuredFinding;
 import com.example.Jark.evidence.service.EvidenceEngine;
 import com.example.Jark.dto.investigation.AgentTraceResponse;
 import com.example.Jark.service.InvestigationEventService;
+import com.example.Jark.service.reproduction.ReproductionTestService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -49,6 +51,7 @@ public class InvestigationAgentService {
     private final com.example.Jark.service.MetricsService metricsService;
     private final InvestigationEventService investigationEventService;
     private final MultiModelInvestigationService multiModelInvestigationService;
+    private final ReproductionTestService reproductionTestService;
 
     /**
      * Orchestrates the complete investigation workflow.
@@ -101,7 +104,19 @@ public class InvestigationAgentService {
                     Map.of("finding", finalDecision.preliminaryFinding()), null);
 
             // Link LLM finding to formal Evidence Model
-            recordFindingFromDecision(investigation, finalDecision, collectedEvidence, classification);
+            Finding finding = recordFindingFromDecision(investigation, finalDecision, collectedEvidence, classification);
+
+            // Reproduction-test stage: generate and execute a targeted JUnit test
+            // against a scratch copy of the workspace to validate the defect.
+            if (finding != null) {
+                try {
+                    reproductionTestService.generateAndExecute(investigation, finding, userRequest);
+                } catch (Exception e) {
+                    log.error("Reproduction-test stage failed for investigation {}", investigation.getId(), e);
+                    persistTrace(investigation, "FAILURE", "Reproduction-test stage error",
+                            null, Map.of("error", String.valueOf(e.getMessage())));
+                }
+            }
         } else {
             investigation.setStatus("FAILED_INSUFFICIENT_EVIDENCE");
             investigation.setCompletedAt(LocalDateTime.now());
@@ -384,7 +399,7 @@ public class InvestigationAgentService {
     /**
      * Constructs and records a structured Finding linked with formal evidence.
      */
-    private void recordFindingFromDecision(Investigation investigation, InvestigationDecision decision, 
+    private Finding recordFindingFromDecision(Investigation investigation, InvestigationDecision decision,
                                            java.util.List<EvidenceItem> evidenceItems, RequestClassification classification) {
         try {
             Long repoId = investigation.getRepository() != null ? investigation.getRepository().getId() : 1L;
@@ -440,9 +455,10 @@ public class InvestigationAgentService {
                     .validationStatus("PENDING_VALIDATION")
                     .build();
 
-            evidenceEngine.recordFinding(investigation, structuredFinding);
+            return evidenceEngine.recordFinding(investigation, structuredFinding);
         } catch (Exception e) {
             log.error("Failed to record structured finding for investigation {}", investigation.getId(), e);
+            return null;
         }
     }
 }
