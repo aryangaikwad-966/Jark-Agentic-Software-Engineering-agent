@@ -1,48 +1,39 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState } from 'react'
 import type { AvatarState } from '../lib/types'
 import { JarkAvatar } from './JarkAvatar'
 
 /**
- * Intro "creation" sequence driven entirely by jark.avatar.json animations.
- * The avatar powers up through a showcase of states — sleeping, waking,
- * curious — then settles into idle. Every expression, blink and timing
- * comes from the avatar definition; no frames are hardcoded.
+ * Production intro: a scanner calibrates the stage, then the Jark avatar
+ * materializes and boots through meaningful startup checks — each step
+ * drives a real jark.avatar.json state and reports what Jark is doing.
+ * Ends on celebrate → idle before revealing the app.
  */
-const INTRO_SEQUENCE: Array<{ state: AvatarState; ms: number }> = [
-  { state: 'sleeping', ms: 200 },
-  { state: 'waking', ms: 200 },
-  { state: 'curious', ms: 100 },
+const SCAN_MS = 900
+
+const BOOT_SEQUENCE: Array<{ state: AvatarState; ms: number; label: string }> = [
+  { state: 'curious', ms: 500, label: 'WAKING UP' },
+  { state: 'thinking', ms: 800, label: 'CALIBRATING EVIDENCE ENGINE' },
+  { state: 'searching', ms: 800, label: 'INDEXING REPOSITORY' },
+  { state: 'working', ms: 800, label: 'BUILDING INVESTIGATION PLAN' },
+  { state: 'celebrate', ms: 700, label: 'READY' },
 ]
 
-/** Deterministic burst particles — black dots with a few accent sparks. */
-const BURST_PARTICLES = Array.from({ length: 16 }, (_, i) => {
-  const angle = (i / 16) * Math.PI * 2 + (i % 3) * 0.22
-  const distance = 90 + ((i * 53) % 110)
-  return {
-    tx: Math.cos(angle) * distance,
-    ty: Math.sin(angle) * distance,
-    accent: i % 5 === 0,
-  }
-})
-
-type Phase = 'dot' | 'burst' | 'logo'
+type Phase = 'scan' | 'logo'
 
 export function WelcomeModal({ onClose }: { onClose: () => void }) {
-  const [phase, setPhase] = useState<Phase>('dot')
+  const [phase, setPhase] = useState<Phase>('scan')
   const [step, setStep] = useState(0)
-  const state: AvatarState = step < INTRO_SEQUENCE.length
-    ? INTRO_SEQUENCE[step].state
-    : 'idle'
+  const current = step < BOOT_SEQUENCE.length ? BOOT_SEQUENCE[step] : null
+  const state: AvatarState = current?.state ?? 'idle'
 
   useEffect(() => {
-    const burst = window.setTimeout(() => setPhase('burst'), 280)
-    const logo = window.setTimeout(() => setPhase('logo'), 640)
-    return () => { window.clearTimeout(burst); window.clearTimeout(logo) }
+    const logo = window.setTimeout(() => setPhase('logo'), SCAN_MS)
+    return () => window.clearTimeout(logo)
   }, [])
 
   useEffect(() => {
-    if (phase !== 'logo' || step >= INTRO_SEQUENCE.length) return
-    const timer = window.setTimeout(() => setStep((current) => current + 1), INTRO_SEQUENCE[step].ms)
+    if (phase !== 'logo' || step >= BOOT_SEQUENCE.length) return
+    const timer = window.setTimeout(() => setStep((value) => value + 1), BOOT_SEQUENCE[step].ms)
     return () => window.clearTimeout(timer)
   }, [phase, step])
 
@@ -50,18 +41,18 @@ export function WelcomeModal({ onClose }: { onClose: () => void }) {
     <div className="welcome-modal welcome-modal-avatar" role="dialog" aria-modal="true" aria-labelledby="welcome-title" onClick={(event) => event.stopPropagation()}>
       <p className="eyebrow welcome-avatar-brand">JARK</p>
       <div className="welcome-avatar-stage">
-        {phase === 'dot' && <div className="jark-dot" aria-hidden="true" />}
-        {phase === 'burst' && (
-          <div className="jark-burst" aria-hidden="true">
-            <i className="jark-ring" />
-            {BURST_PARTICLES.map((p, i) => (
-              <i key={i} className={p.accent ? 'accent' : ''}
-                style={{ '--tx': `${p.tx}px`, '--ty': `${p.ty}px` } as CSSProperties} />
-            ))}
+        {phase === 'scan' && (
+          <div className="jark-scan" aria-hidden="true">
+            <i className="corner tl" /><i className="corner tr" />
+            <i className="corner bl" /><i className="corner br" />
+            <i className="scan-line" />
           </div>
         )}
         {phase === 'logo' && <JarkAvatar state={state} label="Jark" />}
       </div>
+      {phase === 'logo' && current && (
+        <p key={step} className="boot-status" aria-live="polite">{current.label}</p>
+      )}
       <h2 id="welcome-title" className="welcome-avatar-title">Hi, I'm Jark</h2>
       <p className="welcome-avatar-sub">Your evidence-backed Java investigation agent.</p>
       <button className="button primary welcome-avatar-cta" onClick={onClose}>Get started</button>
