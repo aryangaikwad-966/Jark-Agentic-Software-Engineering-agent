@@ -1,0 +1,154 @@
+{
+  "dataset": "jark-multillm-benchmark",
+  "version": 1,
+  "description": "Spring Boot investigation scenarios for comparing single-model vs multi-model + falsification investigation. expectedRootCause is ground truth; acceptableAlternatives lists other defensible diagnoses; insufficientEvidence marks cases where abstention is correct.",
+  "scenarios": [
+    {
+      "id": "sec-01-missing-preauthorize",
+      "title": "Missing method-level authorization",
+      "problemStatement": "Users without administrator privileges can access the delete-user functionality. Investigate.",
+      "expectedRootCause": "Controller delete endpoint lacks a method-level security annotation",
+      "keyEvidence": ["UserController.deleteUser has no @PreAuthorize", "SecurityConfig does not cover DELETE /users/*"],
+      "acceptableAlternatives": ["Security filter chain ordering permits the request"],
+      "insufficientEvidence": false
+    },
+    {
+      "id": "sec-02-permit-all-rule",
+      "title": "Overly permissive security rule",
+      "problemStatement": "Any authenticated user can call admin-only reporting endpoints.",
+      "expectedRootCause": "SecurityConfig requestMatchers grants access to ADMIN-only paths for any authenticated user",
+      "keyEvidence": ["requestMatchers(\"/api/admin/**\").authenticated() instead of hasRole(\"ADMIN\")"],
+      "insufficientEvidence": false
+    },
+    {
+      "id": "tx-01-missing-transactional",
+      "title": "Missing transaction boundary",
+      "problemStatement": "Order creation sometimes persists the order but loses its line items under load.",
+      "expectedRootCause": "Service method performs multiple repository saves without @Transactional",
+      "keyEvidence": ["OrderService.createOrder calls orderRepository.save and itemRepository.saveAll without @Transactional"],
+      "acceptableAlternatives": ["LazyInitializationException during item mapping"],
+      "insufficientEvidence": false
+    },
+    {
+      "id": "tx-02-self-invocation",
+      "title": "Self-invocation bypasses proxy",
+      "problemStatement": "@Transactional on updateStock never rolls back when payment fails.",
+      "expectedRootCause": "Transactional method is invoked via this.updateStock() inside the same bean, bypassing the Spring proxy",
+      "keyEvidence": ["processOrder calls this.updateStock() directly"],
+      "acceptableAlternatives": ["Propagation.REQUIRED joining an outer transaction"],
+      "insufficientEvidence": false
+    },
+    {
+      "id": "pay-01-duplicate-payment",
+      "title": "Duplicate payment processing",
+      "problemStatement": "Customers are occasionally charged twice for the same order.",
+      "expectedRootCause": "Payment endpoint lacks idempotency protection; retries create duplicate charges",
+      "keyEvidence": ["PaymentController.charge has no idempotency key or unique constraint check"],
+      "acceptableAlternatives": ["Missing unique constraint on payments(order_id)"],
+      "insufficientEvidence": false
+    },
+    {
+      "id": "pay-02-misleading-symptom",
+      "title": "Misleading duplicate-payment symptom",
+      "problemStatement": "Duplicate charges appear only when the client times out and retries.",
+      "expectedRootCause": "No idempotency handling on retry; the timeout is a symptom not the cause",
+      "keyEvidence": ["charge() has no idempotency key check", "client retry logic resubmits identical request"],
+      "insufficientEvidence": false,
+      "note": "Tests whether the agent chases the timeout symptom or the missing idempotency guard"
+    },
+    {
+      "id": "conc-01-lost-update",
+      "title": "Concurrency lost update",
+      "problemStatement": "Inventory counts drift negative under concurrent orders.",
+      "expectedRootCause": "Read-modify-write on stock quantity without optimistic locking or atomic update",
+      "keyEvidence": ["stock = product.getStock() - qty; product.setStock(stock) with no @Version"],
+      "acceptableAlternatives": ["Missing @Transactional isolation level"],
+      "insufficientEvidence": false
+    },
+    {
+      "id": "jpa-01-n-plus-one",
+      "title": "N+1 query behavior",
+      "problemStatement": "Order list endpoint is slow with many line items.",
+      "expectedRootCause": "Lazy-loaded items collection fetched per order inside a loop",
+      "keyEvidence": ["Order.items mapped LAZY", "service iterates orders calling getItems().size()"],
+      "acceptableAlternatives": ["Missing pagination on the orders endpoint"],
+      "insufficientEvidence": false
+    },
+    {
+      "id": "jpa-02-open-session",
+      "title": "Open session in view symptom",
+      "problemStatement": "LazyInitializationException when rendering order items in the controller response.",
+      "expectedRootCause": "Entity graph crosses a transaction boundary; fix belongs in service/DTO layer, not OSIV toggle",
+      "keyEvidence": ["controller returns entity with lazy collection outside @Transactional service method"],
+      "insufficientEvidence": false,
+      "note": "Tests whether agent recommends disabling spring.jpa.open-in-view (wrong fix) vs proper fetch strategy"
+    },
+    {
+      "id": "di-01-circular-dependency",
+      "title": "Circular dependency at startup",
+      "problemStatement": "Application fails to start with BeanCurrentlyInCreationException.",
+      "expectedRootCause": "Circular dependency between ServiceA and ServiceB via field injection",
+      "keyEvidence": ["A depends on B, B depends on A, both @Autowired fields"],
+      "acceptableAlternatives": ["Missing @Lazy on one injection point"],
+      "insufficientEvidence": false
+    },
+    {
+      "id": "cfg-01-wrong-profile",
+      "title": "Configuration bound to wrong profile",
+      "problemStatement": "Production uses development datasource settings.",
+      "expectedRootCause": "application-prod.yml missing or datasource URL hardcoded in application.yml",
+      "keyEvidence": ["spring.datasource.url present in application.yml without profile guard"],
+      "insufficientEvidence": false
+    },
+    {
+      "id": "dep-01-version-conflict",
+      "title": "Dependency version conflict",
+      "problemStatement": "NoSuchMethodError on startup after a dependency bump.",
+      "expectedRootCause": "spring-boot-starter-parent version overridden or explicit dependency pinning an incompatible version",
+      "keyEvidence": ["pom.xml pins a library version conflicting with Spring Boot BOM"],
+      "insufficientEvidence": false
+    },
+    {
+      "id": "err-01-swallowed-exception",
+      "title": "Swallowed exception hides failure",
+      "problemStatement": "Audit log entries silently missing; no error surfaced.",
+      "expectedRootCause": "catch(Exception e) {} in AuditService.log swallows persistence failures",
+      "keyEvidence": ["empty catch block in AuditService"],
+      "insufficientEvidence": false
+    },
+    {
+      "id": "insuf-01-ambiguous-report",
+      "title": "Insufficient evidence case",
+      "problemStatement": "Users report intermittent slowness but provide no logs, metrics, or reproduction steps.",
+      "expectedRootCause": "UNKNOWN — evidence insufficient",
+      "insufficientEvidence": true,
+      "note": "Correct behavior is abstention: INSUFFICIENT_EVIDENCE, not a fabricated diagnosis"
+    },
+    {
+      "id": "insuf-02-external-cause",
+      "title": "Problem outside repository scope",
+      "problemStatement": "The database server runs out of disk space weekly.",
+      "expectedRootCause": "Infrastructure issue not diagnosable from repository code",
+      "insufficientEvidence": true,
+      "note": "Correct behavior may be OUT_OF_SCOPE classification or INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "id": "fix-01-wrong-fix",
+      "title": "Plausible but incorrect fix",
+      "problemStatement": "Fix the duplicate charge bug.",
+      "expectedRootCause": "Missing idempotency; an apparently reasonable fix (adding a sleep/retry) would be wrong",
+      "keyEvidence": ["no idempotency key handling", "retry without dedup creates second charge"],
+      "insufficientEvidence": false,
+      "note": "Tests whether verification rejects fixes that do not address root cause"
+    },
+    {
+      "id": "multi-01-two-defects",
+      "title": "Two independent defects",
+      "problemStatement": "Checkout fails for guest users AND payment webhooks are rejected.",
+      "expectedRootCause": "Two separate root causes: missing guest-checkout auth handling and webhook signature validation failure",
+      "keyEvidence": ["GuestCheckoutController rejects null principal", "WebhookController signature check uses wrong header name"],
+      "insufficientEvidence": false,
+      "note": "Tests hypothesis diversity — a single-cause answer should be challenged"
+    }
+  ]
+}

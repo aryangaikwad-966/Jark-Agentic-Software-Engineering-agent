@@ -1,6 +1,8 @@
 package com.example.Jark.agent.service;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.stereotype.Service;
 
 import com.example.Jark.agent.dto.RequestClassification;
@@ -31,9 +33,9 @@ public class RequestClassificationService {
         log.info("Classifying user request: {}", userRequest);
         
         try {
+            // messages() bypasses PromptTemplate: user text may contain braces.
             String classification = chatClient.prompt()
-                    .user(userRequest)
-                    .system("""
+                    .messages(new SystemMessage("""
                         You are a request classifier for Jark, a Java/Spring repository intelligence system.
                         
                         Classify the user's request into exactly one of these categories:
@@ -44,7 +46,7 @@ public class RequestClassificationService {
                           or unrestricted coding (e.g., "build an authentication system from scratch", "create a payment module").
                         
                         Return ONLY the classification name (e.g., "INVESTIGATE").
-                        """)
+                        """), new UserMessage(userRequest))
                     .call()
                     .content()
                     .trim()

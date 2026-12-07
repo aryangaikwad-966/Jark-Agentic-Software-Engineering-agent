@@ -264,14 +264,19 @@ public class PlanGenerationService {
         // Executable operations are emitted only when the exact annotation already
         // appears in approved finding guidance; Jark never guesses authorization roles.
         List<Map<String, String>> operations = new ArrayList<>();
-        if ("SECURITY".equals(finding.getIssueType()) && finding.getMethodName() != null
-                && !finding.getMethodName().isBlank()) {
+        if (finding.getMethodName() != null && !finding.getMethodName().isBlank()) {
             String source = String.join("\n", Objects.toString(finding.getSuggestedRemediation(), ""),
                     Objects.toString(finding.getDescription(), ""));
-            Matcher matcher = Pattern.compile("@PreAuthorize\\s*\\((\"[^\"]+\")\\)").matcher(source);
-            if (matcher.find()) {
+            if ("SECURITY".equals(finding.getIssueType())) {
+                Matcher matcher = Pattern.compile("@PreAuthorize\\s*\\((\"[^\"]+\")\\)").matcher(source);
+                if (matcher.find()) {
+                    operations.add(Map.of("type", "ADD_METHOD_ANNOTATION", "method", finding.getMethodName(),
+                            "annotation", "PreAuthorize(" + matcher.group(1).trim() + ")"));
+                }
+            }
+            if (source.contains("@Transactional")) {
                 operations.add(Map.of("type", "ADD_METHOD_ANNOTATION", "method", finding.getMethodName(),
-                        "annotation", "PreAuthorize(" + matcher.group(1).trim() + ")"));
+                        "annotation", "Transactional"));
             }
         }
         changes.put("operations", operations);

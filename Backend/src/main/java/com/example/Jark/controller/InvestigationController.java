@@ -17,12 +17,17 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import com.example.Jark.dto.ApiResponse;
 import com.example.Jark.dto.investigation.AgentTraceResponse;
 import com.example.Jark.dto.investigation.CreateInvestigationRequest;
+import com.example.Jark.dto.investigation.InvestigationAnalysisResponse;
 import com.example.Jark.dto.investigation.InvestigationResponse;
 import com.example.Jark.entity.CodeRepository;
 import com.example.Jark.exception.ResourceNotFoundException;
 import com.example.Jark.repository.AgentTraceRepository;
+import com.example.Jark.repository.ChallengeResultRepository;
 import com.example.Jark.repository.CodeRepositoryRepository;
+import com.example.Jark.repository.HypothesisEvidenceRepository;
+import com.example.Jark.repository.HypothesisRepository;
 import com.example.Jark.repository.InvestigationRepository;
+import com.example.Jark.repository.ModelExecutionRepository;
 import com.example.Jark.security.AuthenticatedUser;
 import com.example.Jark.service.InvestigationEventService;
 import com.example.Jark.service.InvestigationLaunchService;
@@ -38,18 +43,30 @@ public class InvestigationController {
     private final AgentTraceRepository agentTraceRepository;
     private final InvestigationLaunchService investigationLaunchService;
     private final InvestigationEventService investigationEventService;
+    private final HypothesisRepository hypothesisRepository;
+    private final ChallengeResultRepository challengeResultRepository;
+    private final ModelExecutionRepository modelExecutionRepository;
+    private final HypothesisEvidenceRepository hypothesisEvidenceRepository;
 
     public InvestigationController(
             CodeRepositoryRepository codeRepositoryRepository,
             InvestigationRepository investigationRepository,
             AgentTraceRepository agentTraceRepository,
             InvestigationLaunchService investigationLaunchService,
-            InvestigationEventService investigationEventService) {
+            InvestigationEventService investigationEventService,
+            HypothesisRepository hypothesisRepository,
+            ChallengeResultRepository challengeResultRepository,
+            ModelExecutionRepository modelExecutionRepository,
+            HypothesisEvidenceRepository hypothesisEvidenceRepository) {
         this.codeRepositoryRepository = codeRepositoryRepository;
         this.investigationRepository = investigationRepository;
         this.agentTraceRepository = agentTraceRepository;
         this.investigationLaunchService = investigationLaunchService;
         this.investigationEventService = investigationEventService;
+        this.hypothesisRepository = hypothesisRepository;
+        this.challengeResultRepository = challengeResultRepository;
+        this.modelExecutionRepository = modelExecutionRepository;
+        this.hypothesisEvidenceRepository = hypothesisEvidenceRepository;
     }
 
     @PostMapping
@@ -82,6 +99,31 @@ public class InvestigationController {
         List<AgentTraceResponse> traces = agentTraceRepository.findByInvestigationIdOrderByTimestampAsc(investigationId).stream()
                 .map(AgentTraceResponse::from).toList();
         return ResponseEntity.ok(ApiResponse.success(traces));
+    }
+
+    @GetMapping("/{investigationId}/analysis")
+    public ResponseEntity<ApiResponse<InvestigationAnalysisResponse>> analysis(
+            @PathVariable Long repositoryId,
+            @PathVariable Long investigationId,
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        requireOwnedInvestigation(repositoryId, investigationId, authenticatedUser);
+        var hypotheses = hypothesisRepository
+                .findByInvestigationIdOrderByCreatedAtAsc(investigationId);
+        var evidenceByHypothesis = hypothesisEvidenceRepository
+                .findByHypothesis_Investigation_IdOrderByCreatedAtAsc(investigationId).stream()
+                .collect(java.util.stream.Collectors.groupingBy(
+                        e -> e.getHypothesis().getId()));
+        InvestigationAnalysisResponse response = new InvestigationAnalysisResponse(
+                hypotheses.stream()
+                        .map(h -> InvestigationAnalysisResponse.HypothesisView.from(
+                                h, evidenceByHypothesis.getOrDefault(h.getId(), List.of())))
+                        .toList(),
+                challengeResultRepository
+                        .findByHypothesis_Investigation_IdOrderByCreatedAtAsc(investigationId).stream()
+                        .map(InvestigationAnalysisResponse.ChallengeView::from).toList(),
+                modelExecutionRepository.findByInvestigationIdOrderByCreatedAtAsc(investigationId).stream()
+                        .map(InvestigationAnalysisResponse.ModelExecutionView::from).toList());
+        return ResponseEntity.ok(ApiResponse.success(response));
     }
 
     @GetMapping(value = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

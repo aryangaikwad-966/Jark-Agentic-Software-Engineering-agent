@@ -12,19 +12,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.io.ByteArrayOutputStream;
 import java.util.List;
-import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
-
-import org.eclipse.jgit.api.Git;
-import org.eclipse.jgit.diff.DiffEntry;
-import org.eclipse.jgit.diff.DiffFormatter;
-import org.eclipse.jgit.util.io.DisabledOutputStream;
 
 /**
  * Manages verification pipeline for remediation execution.
@@ -224,11 +214,9 @@ public class VerificationService {
 
         try {
             Set<String> changed = changedFiles(workspacePath);
-            List<String> affected = extractAffectedFiles(plan);
-            Map<String, Object> scope = extractScopeBoundaries(plan);
-            List<String> allowed = (List<String>) scope.getOrDefault("allowedFiles", affected);
+            List<String> allowed = allowedFiles(plan);
             boolean matches = !changed.isEmpty() && changed.stream().allMatch(allowed::contains)
-                    && affected.stream().allMatch(changed::contains);
+                    && extractAffectedFiles(plan).stream().allMatch(changed::contains);
             if (!matches) {
                 log.warn("Gate 3 FAILED: changed files do not match approved plan scope: {}", changed);
             }
@@ -323,7 +311,7 @@ public class VerificationService {
 
         try {
             Set<String> changed = changedFiles(workspacePath);
-            List<String> allowed = extractAffectedFiles(plan);
+            List<String> allowed = allowedFiles(plan);
             return changed.stream().anyMatch(file -> !allowed.contains(file));
 
         } catch (Exception e) {
@@ -333,19 +321,21 @@ public class VerificationService {
     }
 
     private Set<String> changedFiles(String workspacePath) throws Exception {
-        Path workspace = Paths.get(workspacePath).toRealPath();
-        try (Git git = Git.open(workspace.toFile())) {
-            Set<String> files = new LinkedHashSet<>();
-            for (DiffEntry entry : git.diff().call()) {
-                if (!DiffEntry.DEV_NULL.equals(entry.getOldPath())) {
-                    files.add(entry.getOldPath());
-                }
-                if (!DiffEntry.DEV_NULL.equals(entry.getNewPath())) {
-                    files.add(entry.getNewPath());
-                }
-            }
-            return files;
+        return GitWorkspaceChanges.changedFiles(workspacePath);
+    }
+
+    /**
+     * Single source of truth for the files a remediation is allowed to touch:
+     * the plan's scopeBoundaries.allowedFiles, falling back to affectedFiles.
+     * Gates 3 and 7 must agree on this set.
+     */
+    private List<String> allowedFiles(Plan plan) {
+        Map<String, Object> scope = extractScopeBoundaries(plan);
+        Object allowed = scope.get("allowedFiles");
+        if (allowed instanceof List<?> list && !list.isEmpty()) {
+            return list.stream().map(String::valueOf).toList();
         }
+        return extractAffectedFiles(plan);
     }
 
     /**

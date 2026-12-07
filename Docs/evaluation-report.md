@@ -111,3 +111,48 @@ To capture a release-quality snapshot before tagging:
    the UI path; the runners cover the metric path).
 4. Record `AgentEvaluationReport.toMarkdown()`, `RetrievalEvaluationReport`, and
    `RemediationEvaluationReport.toMarkdown()` outputs in the release notes.
+
+---
+
+## 5. Multi-LLM vs Single-Model Comparison (VXC multi-model stage)
+
+The multi-LLM stage (`jark.llm.*`) adds independent diagnosis generation and cross-model
+falsification on top of the single-agent investigation loop. To compare honestly:
+
+**Baseline (single model):** leave `jark.llm.models` empty — the stage is skipped and only
+the existing agent loop runs.
+
+**Multi-model:** configure two or more models, e.g.:
+
+```yaml
+jark:
+  llm:
+    models:
+      - id: model-a
+        provider: ollama
+        model: llama3.1
+        roles: [diagnosis, review]
+      - id: model-b
+        provider: ollama
+        model: qwen2.5-coder
+        roles: [diagnosis, review]
+```
+
+**Benchmark dataset:** `Backend/src/test/resources/evaluation/multillm-scenarios.json` —
+16 Spring Boot scenarios including misleading symptoms, plausible-but-wrong fixes,
+multi-defect cases, and two cases where abstention (`INSUFFICIENT_EVIDENCE`) is the
+correct outcome.
+
+**Metrics to compare (per scenario, averaged over runs):**
+
+- Root-cause accuracy (diagnosis matches `expectedRootCause` or an acceptable alternative)
+- False-positive rate (hypotheses later REJECTED by falsification or evidence checks)
+- Incorrect-diagnosis rejection rate (reviewer correctly rejects wrong confident diagnoses)
+- Abstention quality (insufficient-evidence cases correctly abstain)
+- Investigation latency and total model calls (`model_executions` table)
+
+**How to run:** for each scenario, register/ingest the fixture repo, POST an investigation
+with the `problemStatement`, then read
+`GET /api/v1/repositories/{id}/investigations/{iid}/analysis` for hypotheses, challenge
+verdicts, and per-model execution records. Repeat with `jark.llm.models: []` for the
+baseline. Do not report superiority claims without measured runs on both configurations.
