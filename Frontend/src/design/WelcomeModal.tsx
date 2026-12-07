@@ -3,15 +3,19 @@ import type { AvatarState } from '../lib/types'
 import { JarkAvatar } from './JarkAvatar'
 
 /**
- * Intro "creation" sequence driven entirely by jark.avatar.json animations:
- * the avatar sleeps with eyes closed, wakes, looks around curiously, then
- * settles into idle. Each state's expressions, blinks and timings come from
- * the avatar definition — no hardcoded frames.
+ * Intro "creation" sequence driven entirely by jark.avatar.json animations.
+ * The avatar powers up through a showcase of states — sleeping, waking,
+ * curious, thinking, searching, working, excited, celebrate — then settles
+ * into idle. Every expression, blink and timing comes from the avatar
+ * definition; no frames are hardcoded.
  */
 const INTRO_SEQUENCE: Array<{ state: AvatarState; ms: number }> = [
-  { state: 'sleeping', ms: 1600 },
-  { state: 'waking', ms: 2200 },
-  { state: 'curious', ms: 1600 },
+  { state: 'sleeping', ms: 800 },
+  { state: 'waking', ms: 1300 },
+  { state: 'curious', ms: 800 },
+  { state: 'thinking', ms: 1000 },
+  { state: 'working', ms: 1000 },
+  { state: 'celebrate', ms: 1200 },
 ]
 
 export function WelcomeModal({ onClose }: { onClose: () => void }) {
