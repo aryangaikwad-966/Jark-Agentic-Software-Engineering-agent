@@ -191,6 +191,38 @@ npm run lint          # ESLint
 npm run test:e2e      # Playwright flows A–G (mocked backend; CI runs on release branches)
 ```
 
+## Multi-LLM Investigation
+
+Jark can run a multi-model stage after the single-agent investigation loop:
+independent models generate structured root-cause hypotheses, then independent
+reviewer models attempt to **falsify** each hypothesis. Verdicts
+(SUPPORTED / CHALLENGED / REJECTED / INSUFFICIENT_EVIDENCE /
+NEEDS_MORE_INVESTIGATION) come from structured model output plus deterministic
+tool evidence — never majority vote.
+
+Configure participants under `jark.llm` (see `application.yml`):
+
+```yaml
+jark:
+  llm:
+    models:
+      - id: model-a
+        provider: ollama
+        model: llama3.1
+        roles: [diagnosis, review]
+      - id: model-b
+        provider: ollama
+        model: qwen2.5-coder
+        roles: [diagnosis, review]
+```
+
+With an empty `models` list the stage is skipped. Results are persisted
+(`model_executions`, `hypotheses`, `challenge_results`), streamed as agent
+traces, and exposed at
+`GET /api/v1/repositories/{id}/investigations/{iid}/analysis`.
+The 16-scenario comparison dataset lives at
+`Backend/src/test/resources/evaluation/multillm-scenarios.json`.
+
 ## Evaluation
 
 Investigation and remediation are measured independently — see

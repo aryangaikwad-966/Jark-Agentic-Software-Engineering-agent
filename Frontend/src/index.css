@@ -34,3 +34,13 @@
   .prompt-chips button,.filter-row button,.module-chip,.button{transition:border-color .16s ease,color .16s ease,background-color .16s ease,transform .16s ease}
   .prompt-chips button:active,.filter-row button:active,.module-chip:active,.button:active{transform:translateY(1px)}
 }
+
+.analysis-panel{margin:16px 0;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.analysis-panel h2{margin:0 0 8px;font-size:16px}
+.hypothesis-card{border-top:1px solid var(--border);padding:10px 0}
+.hypothesis-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.status-chip{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);text-transform:uppercase;letter-spacing:.04em}
+.status-supported{color:var(--accent)}
+.status-rejected{color:#ff7b72}
+.status-challenged,.status-needs_more_investigation{color:var(--warning,#d29922)}
+.challenge-line{margin:6px 0 0;font-size:13px;color:var(--text-secondary)}

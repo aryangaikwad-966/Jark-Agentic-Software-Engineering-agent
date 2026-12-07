@@ -158,3 +158,45 @@ export interface EngineeringReport {
   executiveSummary: string
   markdownReport: string
 }
+
+export interface HypothesisView {
+  id: number
+  hypothesisKey: string
+  originModelId: string
+  originModelName: string
+  status: string
+  confidence?: number
+  diagnosis?: Record<string, unknown>
+  proposals?: Array<Record<string, unknown>>
+  createdAt: string
+}
+
+export interface ChallengeView {
+  id: number
+  hypothesisId?: number
+  reviewerModelId: string
+  reviewerModelName: string
+  round: number
+  verdict: string
+  response?: Record<string, unknown>
+  createdAt: string
+}
+
+export interface ModelExecutionView {
+  id: number
+  modelId: string
+  provider: string
+  modelName: string
+  purpose: string
+  success: boolean
+  latencyMs?: number
+  attempts: number
+  error?: string
+  createdAt: string
+}
+
+export interface InvestigationAnalysis {
+  hypotheses: HypothesisView[]
+  challenges: ChallengeView[]
+  modelExecutions: ModelExecutionView[]
+}
