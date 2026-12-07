@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -346,8 +347,9 @@ public class RepairLoopService {
 
         String llmResponse;
         try {
+            // messages() bypasses PromptTemplate: repair prompts contain JSON braces.
             llmResponse = chatClient.prompt()
-                    .user(prompt)
+                    .messages(new UserMessage(prompt))
                     .call()
                     .content();
         } catch (Exception e) {

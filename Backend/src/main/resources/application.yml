@@ -40,3 +40,25 @@ jark:
   mcp:
     # Deliberately opt-in: this exposes the authenticated, read-only MCP endpoint at /mcp.
     enabled: ${JARK_MCP_ENABLED:false}
+  llm:
+    # Multi-LLM investigation stage: independent diagnosis + cross-model falsification.
+    # With an empty models list the stage is skipped and the single-agent flow is unchanged.
+    multi-model-enabled: ${JARK_LLM_MULTI_MODEL_ENABLED:true}
+    # Example configuration (uncomment and adapt; secrets come from env vars only):
+    # models:
+    #   - id: model-a
+    #     provider: ollama
+    #     base-url: http://localhost:11434
+    #     model: llama3.1
+    #     roles: [diagnosis, review]
+    #   - id: model-b
+    #     provider: ollama
+    #     base-url: http://localhost:11434
+    #     model: qwen2.5-coder
+    #     roles: [diagnosis, review]
+    models: []
+    budgets:
+      max-model-calls: ${JARK_LLM_MAX_MODEL_CALLS:12}
+      max-challenge-rounds: ${JARK_LLM_MAX_CHALLENGE_ROUNDS:2}
+      max-hypotheses: ${JARK_LLM_MAX_HYPOTHESES:8}
+      max-concurrent-models: ${JARK_LLM_MAX_CONCURRENT_MODELS:4}

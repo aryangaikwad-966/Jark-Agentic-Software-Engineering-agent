@@ -3,18 +3,15 @@ package com.example.Jark.agent.service;
 import java.time.LocalDateTime;
 import java.util.Map;
 
-import com.fasterxml.jackson.databind.JsonNode;
-
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.Jark.agent.dto.InvestigationDecision;
 import com.example.Jark.agent.dto.RequestClassification;
-import com.example.Jark.agent.tools.AstTools;
-import com.example.Jark.agent.tools.GraphTools;
-import com.example.Jark.agent.tools.RagTools;
-import com.example.Jark.agent.tools.RepositoryTools;
+import com.example.Jark.agent.llm.MultiModelInvestigationService;
 import com.example.Jark.entity.AgentTrace;
 import com.example.Jark.entity.CodeRepository;
 import com.example.Jark.entity.Investigation;
@@ -43,10 +40,7 @@ public class InvestigationAgentService {
 
     private final ChatClient chatClient;
     private final RequestClassificationService classificationService;
-    private final AstTools astTools;
-    private final GraphTools graphTools;
-    private final RagTools ragTools;
-    private final RepositoryTools repositoryTools;
+    private final InvestigationToolExecutor toolExecutor;
     private final InvestigationRepository investigationRepository;
     private final AgentTraceRepository agentTraceRepository;
     private final CodeRepositoryRepository codeRepositoryRepository;
@@ -54,6 +48,7 @@ public class InvestigationAgentService {
     private final ObjectMapper objectMapper;
     private final com.example.Jark.service.MetricsService metricsService;
     private final InvestigationEventService investigationEventService;
+    private final MultiModelInvestigationService multiModelInvestigationService;
 
     /**
      * Orchestrates the complete investigation workflow.
@@ -86,6 +81,17 @@ public class InvestigationAgentService {
         // Step 4: Run investigation loop
         java.util.List<com.example.Jark.evidence.model.EvidenceItem> collectedEvidence = new java.util.ArrayList<>();
         InvestigationDecision finalDecision = runInvestigationLoop(investigation, userRequest, classification, collectedEvidence);
+
+        // Step 4b: Multi-LLM diagnosis + cross-model falsification stage.
+        // Independent models propose hypotheses; reviewer models challenge them.
+        // Results are persisted with full provenance and streamed as traces.
+        try {
+            multiModelInvestigationService.runStage(investigation, userRequest, collectedEvidence);
+        } catch (Exception e) {
+            log.error("Multi-model stage failed for investigation {}", investigation.getId(), e);
+            persistTrace(investigation, "FAILURE", "Multi-model stage error",
+                    null, Map.of("error", String.valueOf(e.getMessage())));
+        }
         
         // Step 5: Update investigation status based on outcome
         if (finalDecision.sufficientEvidence()) {
@@ -190,9 +196,10 @@ public class InvestigationAgentService {
         try {
             String prompt = buildInvestigationPrompt(investigation, userRequest, classification, previousDecision);
             
+            // messages() bypasses PromptTemplate: prompts legitimately contain
+            // JSON braces that would break template parsing.
             String response = chatClient.prompt()
-                    .user(prompt)
-                    .system("""
+                    .messages(new SystemMessage("""
                         You are an investigation agent for Jark, a Java/Spring repository intelligence system.
                         
                         Your goal is to investigate the user's request using available tools and make evidence-based decisions.
@@ -220,7 +227,7 @@ public class InvestigationAgentService {
                         
                         You MUST NOT make a finding without sufficient evidence from tools.
                         You MUST NOT expose hidden chain-of-thought in your output.
-                        """)
+                        """), new UserMessage(prompt))
                     .call()
                     .content()
                     .trim();
@@ -270,36 +277,7 @@ public class InvestigationAgentService {
         String toolName = decision.toolName();
         try {
             log.info("Executing tool: {}", toolName);
-            JsonNode parameters = decision.toolParameters() == null || decision.toolParameters().isBlank()
-                    ? objectMapper.createObjectNode()
-                    : objectMapper.readTree(decision.toolParameters());
-            Object result = switch (toolName) {
-                case "findClass" -> astTools.findClass().apply(new AstTools.FindClassRequest(
-                        repositoryId, text(parameters, "className")));
-                case "findMethod" -> astTools.findMethod().apply(new AstTools.FindMethodRequest(
-                        repositoryId, text(parameters, "methodName")));
-                case "findAnnotation" -> astTools.findAnnotation().apply(new AstTools.FindAnnotationRequest(
-                        repositoryId, text(parameters, "annotationName")));
-                case "findMethodAnnotation" -> astTools.findMethodAnnotation().apply(
-                        new AstTools.FindMethodAnnotationRequest(repositoryId, text(parameters, "annotationName")));
-                case "findDependencies" -> graphTools.findDependencies().apply(new GraphTools.FindDependenciesRequest(
-                        repositoryId, text(parameters, "classFqn")));
-                case "findDependents" -> graphTools.findDependents().apply(new GraphTools.FindDependentsRequest(
-                        repositoryId, text(parameters, "classFqn")));
-                case "findCallers" -> graphTools.findCallers().apply(new GraphTools.FindCallersRequest(
-                        repositoryId, text(parameters, "methodId")));
-                case "findCallees" -> graphTools.findCallees().apply(new GraphTools.FindCalleesRequest(
-                        repositoryId, text(parameters, "methodId")));
-                case "searchSemanticContext" -> ragTools.searchSemanticContext().apply(
-                        new RagTools.SearchSemanticContextRequest(repositoryId, text(parameters, "query"),
-                                nullableText(parameters, "targetClass"), nullableText(parameters, "targetMethod"), null, 5));
-                case "readFile" -> repositoryTools.readFile().apply(new RepositoryTools.ReadFileRequest(
-                        repositoryId, text(parameters, "filePath")));
-                case "listFiles" -> repositoryTools.listFiles().apply(new RepositoryTools.ListFilesRequest(
-                        repositoryId, nullableText(parameters, "directoryPath")));
-                default -> throw new IllegalArgumentException("Unsupported investigation tool: " + toolName);
-            };
-            String serializedResult = objectMapper.writeValueAsString(result);
+            String serializedResult = toolExecutor.execute(repositoryId, toolName, decision.toolParameters());
 
             long duration = System.currentTimeMillis() - startTime;
             metricsService.recordToolExecution(toolName, "success");
@@ -314,19 +292,6 @@ public class InvestigationAgentService {
             metricsService.recordToolLatency(toolName, duration);
             return "Error executing tool: " + e.getMessage();
         }
-    }
-
-    private String text(JsonNode parameters, String field) {
-        String value = nullableText(parameters, field);
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException("Missing required tool parameter: " + field);
-        }
-        return value;
-    }
-
-    private String nullableText(JsonNode parameters, String field) {
-        JsonNode value = parameters.get(field);
-        return value == null || value.isNull() ? null : value.asText();
     }
 
     /**
