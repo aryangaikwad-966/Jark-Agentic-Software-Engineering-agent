@@ -53,16 +53,13 @@
 
 /* Welcome modal */
 .modal-backdrop{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:rgb(0 0 0 / .6);backdrop-filter:blur(4px)}
-.welcome-modal{width:min(560px,100%);max-height:88svh;overflow:auto;padding:26px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
-.welcome-head{display:flex;align-items:center;gap:14px}
-.welcome-head .avatar-wrap{width:64px;min-width:64px;max-width:64px;aspect-ratio:1}
-.welcome-head h2{font-size:1.3rem;letter-spacing:-.02em}
-.welcome-intro{margin-top:14px;font-size:.92rem}
-.welcome-features{display:grid;gap:12px;margin:18px 0 0;padding:0;list-style:none}
-.welcome-features li{display:grid;gap:3px;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface-raised)}
-.welcome-features strong{color:var(--text);font-size:.85rem}
-.welcome-features span{color:var(--text-secondary);font-size:.78rem;line-height:1.45}
-.welcome-actions{display:flex;gap:10px;margin-top:20px}
+.welcome-modal{border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.welcome-modal-avatar{display:grid;justify-items:center;gap:10px;width:min(420px,100%);padding:40px 32px 32px;text-align:center}
+.welcome-avatar-stage{width:min(280px,70vw)}
+.welcome-avatar-stage .avatar-wrap{width:100%;max-width:100%}
+.welcome-avatar-title{font-family:ui-rounded,Inter,sans-serif;font-size:1.6rem;letter-spacing:-.03em}
+.welcome-avatar-sub{color:var(--text-secondary);font-size:.9rem}
+.welcome-avatar-cta{min-width:180px;margin-top:8px}
 .help-toggle{min-width:30px;font-weight:700}
 
 /* Diff viewer */
