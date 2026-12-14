@@ -153,6 +153,7 @@ export interface EngineeringReport {
   reportId: string
   investigationId: number
   repositoryName: string
+  repositoryUrl?: string
   generatedAt: string
   overallStatus: string
   executiveSummary: string
@@ -229,4 +230,61 @@ export interface ReproductionTestView {
   exitCode?: number
   executedAt?: string
   createdAt: string
+}
+
+export interface RepositoryInfo {
+  id: number
+  userId: number
+  name: string
+  url: string
+  branch: string
+  status: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface EvidenceItem {
+  id: number
+  source?: string
+  type?: string
+  filePath?: string
+  lineRange?: string
+  className?: string
+  methodName?: string
+  annotationName?: string
+  content?: string
+  confidence?: number
+}
+
+export interface RemediationEvaluationMetrics {
+  totalCases: number
+  completedRemediations: number
+  verifiedRemediations: number
+  fixSuccessRate?: number | null
+  verificationPassRate?: number | null
+  regressionRate?: number | null
+  repairAttempts: number
+  repairSuccesses: number
+  repairSuccessRate?: number | null
+  rollbackRate?: number | null
+  patchCorrectness?: number | null
+  scopeCompliance?: number | null
+}
+
+export interface RemediationCaseResult {
+  remediationId: number
+  planId: number
+  remediationStatus: string
+  withinScope?: boolean
+  completedAt?: string
+  verificationStatus?: string
+  repairAttemptCount?: number
+  patchCorrect: boolean
+  scopeCompliant: boolean
+}
+
+export interface RemediationEvaluationReport {
+  generatedAt: string
+  metrics: RemediationEvaluationMetrics
+  cases: RemediationCaseResult[]
 }
