@@ -1,6 +1,8 @@
 package com.example.Jark.agent.service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.ai.chat.client.ChatClient;
@@ -15,10 +17,12 @@ import com.example.Jark.agent.llm.MultiModelInvestigationService;
 import com.example.Jark.entity.AgentTrace;
 import com.example.Jark.entity.CodeRepository;
 import com.example.Jark.entity.Finding;
+import com.example.Jark.entity.Hypothesis;
 import com.example.Jark.entity.Investigation;
 import com.example.Jark.repository.AgentTraceRepository;
 import com.example.Jark.repository.CodeRepositoryRepository;
 import com.example.Jark.repository.InvestigationRepository;
+import com.example.Jark.validator.FindingValidator;
 import com.example.Jark.evidence.model.EvidenceItem;
 import com.example.Jark.evidence.model.LineRange;
 import com.example.Jark.evidence.model.StructuredFinding;
@@ -52,6 +56,8 @@ public class InvestigationAgentService {
     private final InvestigationEventService investigationEventService;
     private final MultiModelInvestigationService multiModelInvestigationService;
     private final ReproductionTestService reproductionTestService;
+    private final HypothesisFindingService hypothesisFindingService;
+    private final FindingValidator findingValidator;
 
     /**
      * Orchestrates the complete investigation workflow.
@@ -88,31 +94,52 @@ public class InvestigationAgentService {
         // Step 4b: Multi-LLM diagnosis + cross-model falsification stage.
         // Independent models propose hypotheses; reviewer models challenge them.
         // Results are persisted with full provenance and streamed as traces.
+        List<Hypothesis> hypotheses = List.of();
         try {
-            multiModelInvestigationService.runStage(investigation, userRequest, collectedEvidence);
+            hypotheses = multiModelInvestigationService.runStage(investigation, userRequest, collectedEvidence);
         } catch (Exception e) {
             log.error("Multi-model stage failed for investigation {}", investigation.getId(), e);
             persistTrace(investigation, "FAILURE", "Multi-model stage error",
                     null, Map.of("error", String.valueOf(e.getMessage())));
         }
-        
-        // Step 5: Update investigation status based on outcome
+
+        // Step 5: Finding generation. The agent loop contributes its own finding
+        // when it reached MAKE_FINDING; independently, hypotheses that survived
+        // cross-model falsification (SUPPORTED) are converted into findings —
+        // but only after deterministic repository verification below.
+        List<Finding> findings = new ArrayList<>();
         if (finalDecision.sufficientEvidence()) {
-            investigation.setStatus("COMPLETED");
-            investigation.setCompletedAt(LocalDateTime.now());
-            persistTrace(investigation, "FINDING", "Investigation completed with finding", 
+            persistTrace(investigation, "FINDING", "Investigation agent produced a finding",
                     Map.of("finding", finalDecision.preliminaryFinding()), null);
 
-            // Link LLM finding to formal Evidence Model
-            Finding finding = recordFindingFromDecision(investigation, finalDecision, collectedEvidence, classification);
+            Finding agentFinding = recordFindingFromDecision(investigation, finalDecision, collectedEvidence, classification);
+            if (agentFinding != null) {
+                findings.add(agentFinding);
+            }
+        }
+        findings.addAll(hypothesisFindingService.recordFindings(investigation, hypotheses, collectedEvidence, classification));
 
-            // Reproduction-test stage: generate and execute a targeted JUnit test
-            // against a scratch copy of the workspace to validate the defect.
-            if (finding != null) {
+        // Step 6: Evidence validation (Evidence Agent). Every recorded finding is
+        // checked against actual repository artifacts; only CONFIRMED findings may
+        // proceed to plan generation. Unsupported hypotheses can never become
+        // confirmed findings — REJECTED stays rejected.
+        List<Finding> confirmedFindings = findings.isEmpty() ? List.of()
+                : findingValidator.validateInvestigationFindings(investigation.getId());
+
+        // Step 7: Update investigation status based on validated outcome
+        if (!confirmedFindings.isEmpty()) {
+            investigation.setStatus("COMPLETED");
+            investigation.setCompletedAt(LocalDateTime.now());
+            for (Finding confirmed : confirmedFindings) {
+                persistTrace(investigation, "FINDING", "Finding validated: " + confirmed.getValidationStatus(),
+                        Map.of("findingId", confirmed.getId(), "issueType", String.valueOf(confirmed.getIssueType())), null);
+
+                // Reproduction-test stage: generate and execute a targeted JUnit
+                // test against a scratch copy of the workspace to validate the defect.
                 try {
-                    reproductionTestService.generateAndExecute(investigation, finding, userRequest);
+                    reproductionTestService.generateAndExecute(investigation, confirmed, userRequest);
                 } catch (Exception e) {
-                    log.error("Reproduction-test stage failed for investigation {}", investigation.getId(), e);
+                    log.error("Reproduction-test stage failed for finding {}", confirmed.getId(), e);
                     persistTrace(investigation, "FAILURE", "Reproduction-test stage error",
                             null, Map.of("error", String.valueOf(e.getMessage())));
                 }
@@ -120,7 +147,10 @@ public class InvestigationAgentService {
         } else {
             investigation.setStatus("FAILED_INSUFFICIENT_EVIDENCE");
             investigation.setCompletedAt(LocalDateTime.now());
-            persistTrace(investigation, "FAILURE", "Investigation failed due to insufficient evidence", null, null);
+            persistTrace(investigation, "FAILURE",
+                    findings.isEmpty() ? "Investigation failed due to insufficient evidence"
+                            : "All candidate findings failed evidence validation",
+                    null, null);
         }
         
         investigationRepository.save(investigation);
