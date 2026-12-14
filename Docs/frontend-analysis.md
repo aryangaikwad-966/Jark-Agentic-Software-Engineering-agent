@@ -6,7 +6,7 @@ The paths named in the request are not present verbatim. The equivalent source m
 
 - `Docs/Jark — Chat UI.html` — interactive visual prototype.
 - `Docs/Design doc.md` — product and visual specification.
-- `jark.avatar.json` — avatar-definition data.
+- `src/design/jark.avatar.json` — avatar-definition data.
 - `TODO.md` — implementation phases and VXC-240 through VXC-243 scope.
 
 This document is the Phase 1 analysis only. No application code was changed.
@@ -173,7 +173,7 @@ Each numbered item is a small, independently reviewable commit. After each: run 
    - Implement all primary navigation targets, with status-based availability and honest empty/in-progress content.
 
 3. **`feat(frontend): build the data-driven Jark avatar`**
-   - Import `jark.avatar.json` as data and implement `JarkAvatar` with a typed state API.
+   - Import `src/design/jark.avatar.json` as data and implement `JarkAvatar` with a typed state API.
    - Support sleeping → waking → idle, input listening, request thinking, curious/happy/working states, cursor-follow eyes, breathing/head drift, and smooth interpolation.
    - Respect reduced motion and clean all animation frames, timeouts, and pointer listeners. Add unit tests for state/animation selection and reduced-motion behavior.
 
