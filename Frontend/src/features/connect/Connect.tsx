@@ -3,7 +3,7 @@ import { repositoryApi } from '../../lib/api'
 import type { Page, RepositoryInfo } from '../../lib/types'
 import { Login } from '../auth/Login'
 
-export function Connect({ navigate, onConnected }: { navigate: (page: Page) => void; onConnected: (id: number, name: string) => void }) {
+export function Connect({ navigate, onConnected, onSessionChange }: { navigate: (page: Page) => void; onConnected: (repository: RepositoryInfo) => void; onSessionChange: () => void }) {
   const [url, setUrl] = useState('')
   const [branch, setBranch] = useState('main')
   const [message, setMessage] = useState<string>()
@@ -24,7 +24,7 @@ export function Connect({ navigate, onConnected }: { navigate: (page: Page) => v
     try {
       setLoading(true)
       const repository = await repositoryApi.register(url, branch, token)
-      onConnected(repository.id, url.replace(/.*\//, '').replace(/\.git$/, ''))
+      onConnected(repository)
       navigate('analysis')
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Repository connection failed.') } finally { setLoading(false) }
   }
@@ -43,7 +43,7 @@ export function Connect({ navigate, onConnected }: { navigate: (page: Page) => v
                 <h2>{repo.name}</h2>
                 <p className="mono">{repo.url} · {repo.branch}</p>
               </div>
-              <button className="button secondary" onClick={() => { onConnected(repo.id, repo.name); navigate('overview') }}>Open</button>
+              <button className="button secondary" onClick={() => { onConnected(repo); navigate('analysis') }}>Open</button>
             </div>
           ))}
         </div>
@@ -57,7 +57,7 @@ export function Connect({ navigate, onConnected }: { navigate: (page: Page) => v
         <button className="button secondary" type="button" onClick={() => setMessage('GitHub OAuth is not connected to the backend yet.')}>Connect GitHub</button>
         <button className="button secondary" type="button" onClick={() => setMessage('Repository upload is not supported by the current backend.')}>Upload repository</button>
       </div>
-    </> : <Login onAuthenticated={() => setAuthenticated(true)} />}
+    </> : <Login onAuthenticated={() => { setAuthenticated(true); onSessionChange() }} />}
     {message && <p className="notice" role="status">{message}</p>}
   </section>
 }

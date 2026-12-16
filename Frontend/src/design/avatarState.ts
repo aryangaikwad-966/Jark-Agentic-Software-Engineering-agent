@@ -1,4 +1,4 @@
-import avatarDefinition from '../../../jark.avatar.json'
+import avatarDefinition from './jark.avatar.json'
 import type { AvatarState } from '../lib/types'
 
 export type AvatarExpression = {
