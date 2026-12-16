@@ -21,7 +21,7 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
 
 export const repositoryApi = {
   register: (url: string, branch: string, token: string) =>
-    request<{ id: number }>('/api/v1/repositories', {
+    request<RepositoryInfo>('/api/v1/repositories', {
       method: 'POST',
       body: JSON.stringify({ url, branch }),
     }, token),

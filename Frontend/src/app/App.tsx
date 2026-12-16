@@ -11,7 +11,7 @@ import { Reports } from '../features/reports/Reports'
 import { History } from '../features/history/History'
 import { Settings } from '../features/settings/Settings'
 import { UnavailablePanel } from '../design/UnavailablePanel'
-import type { Page, RepositoryStatus } from '../lib/types'
+import type { Page, RepositoryInfo, RepositoryStatus } from '../lib/types'
 import { AppLayout } from './AppLayout'
 import { WelcomeModal } from '../design/WelcomeModal'
 
@@ -20,32 +20,43 @@ function readPage(): Page { const candidate = window.location.hash.slice(1) as P
 
 export function App() {
   const [page, setPage] = useState<Page>(readPage)
-  const [repositoryId, setRepositoryId] = useState<number>()
-  const [repositoryName, setRepositoryName] = useState<string>()
+  const [repository, setRepository] = useState<RepositoryInfo | undefined>(() => {
+    try { return JSON.parse(localStorage.getItem('jark.activeRepository') ?? '') as RepositoryInfo } catch { return undefined }
+  })
   const [repositoryStatus, setRepositoryStatus] = useState<RepositoryStatus>()
+  const [username, setUsername] = useState(() => localStorage.getItem('jark.username') ?? undefined)
   const [theme, setTheme] = useState<'dark' | 'light'>(() => localStorage.getItem('jark.theme') === 'light' ? 'light' : 'dark')
   const [showWelcome, setShowWelcome] = useState(true)
   const closeWelcome = () => setShowWelcome(false)
   const navigate = (next: Page) => { window.location.hash = next; setPage(next) }
   useEffect(() => { const sync = () => setPage(readPage()); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync) }, [])
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('jark.theme', theme) }, [theme])
+  useEffect(() => { if (repository) localStorage.setItem('jark.activeRepository', JSON.stringify(repository)); else localStorage.removeItem('jark.activeRepository') }, [repository])
+  const selectRepository = (next: RepositoryInfo) => {
+    setRepository(next)
+    setRepositoryStatus({ id: next.id, name: next.name, status: next.status as RepositoryStatus['status'], isJavaSpring: false, detectedTechnologies: [], lastUpdatedAt: next.updatedAt })
+  }
+  const signOut = () => {
+    for (const key of ['jark.accessToken', 'jark.username', 'jark.userId', 'jark.activeRepository']) localStorage.removeItem(key)
+    setUsername(undefined); setRepository(undefined); setRepositoryStatus(undefined); navigate('landing')
+  }
   const screen = (() => {
     if (page === 'landing') return <Landing navigate={navigate} />
-    if (page === 'connect') return <Connect navigate={navigate} onConnected={(id, name) => { setRepositoryId(id); setRepositoryName(name) }} />
-    if (page === 'analysis') return <Analysis repositoryId={repositoryId} navigate={navigate} onReady={(status) => { setRepositoryStatus(status); setRepositoryName(status.name); navigate('overview') }} />
+    if (page === 'connect') return <Connect navigate={navigate} onConnected={selectRepository} onSessionChange={() => setUsername(localStorage.getItem('jark.username') ?? undefined)} />
+    if (page === 'analysis') return <Analysis repositoryId={repository?.id} navigate={navigate} onReady={(status) => { setRepositoryStatus(status); setRepository((current) => current ? { ...current, name: status.name, status: status.status, updatedAt: status.lastUpdatedAt } : current); navigate('overview') }} />
     if (page === 'overview') return <Overview repository={repositoryStatus} navigate={navigate} />
-    if (page === 'investigate') return <Investigate repositoryId={repositoryId} />
-    if (page === 'findings') return <Findings repositoryId={repositoryId} />
-    if (page === 'plans') return <Plans repositoryId={repositoryId} />
-    if (page === 'execution') return <Execution repositoryId={repositoryId} />
-    if (page === 'verification') return <Execution repositoryId={repositoryId} initialTab="verification" />
-    if (page === 'reports') return <Reports repositoryId={repositoryId} />
-    if (page === 'history') return <History repositoryId={repositoryId} navigate={navigate} />
-    if (page === 'settings') return <Settings repositoryId={repositoryId} navigate={navigate} />
+    if (page === 'investigate') return <Investigate repositoryId={repository?.id} />
+    if (page === 'findings') return <Findings repositoryId={repository?.id} />
+    if (page === 'plans') return <Plans repositoryId={repository?.id} />
+    if (page === 'execution') return <Execution repositoryId={repository?.id} />
+    if (page === 'verification') return <Execution repositoryId={repository?.id} initialTab="verification" />
+    if (page === 'reports') return <Reports repositoryId={repository?.id} />
+    if (page === 'history') return <History repositoryId={repository?.id} navigate={navigate} />
+    if (page === 'settings') return <Settings repositoryId={repository?.id} navigate={navigate} />
     return <UnavailablePanel title="Page" detail="This page is not available yet." />
   })()
   return <>
-    <AppLayout page={page} navigate={navigate} repository={repositoryName} theme={theme} toggleTheme={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')} onHelp={() => setShowWelcome(true)}>{screen}</AppLayout>
+    <AppLayout page={page} navigate={navigate} repository={repository?.name} repositoryStatus={repositoryStatus?.status ?? repository?.status} username={username} theme={theme} toggleTheme={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')} onHelp={() => setShowWelcome(true)} onSignOut={username ? signOut : undefined}>{screen}</AppLayout>
     {showWelcome && <WelcomeModal onClose={closeWelcome} />}
   </>
 }
