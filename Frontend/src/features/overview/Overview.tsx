@@ -1,18 +1,40 @@
 import { useEffect, useState } from 'react'
-import { investigationApi, repositoryApi } from '../../lib/api'
-import type { InvestigationSummary, Page, RepositoryInfo, RepositoryStatus } from '../../lib/types'
+import { findingApi, investigationApi, planApi, repositoryApi } from '../../lib/api'
+import type { ApiFinding, EngineeringPlan, InvestigationSummary, Page, RepositoryInfo, RepositoryStatus } from '../../lib/types'
 
 export function Overview({ repositoryId, repository, navigate }: { repositoryId?: number; repository?: RepositoryStatus; navigate: (page: Page) => void }) {
   const [details, setDetails] = useState<RepositoryInfo>()
   const [investigations, setInvestigations] = useState<InvestigationSummary[]>([])
+  const [findings, setFindings] = useState<ApiFinding[]>([])
+  const [plans, setPlans] = useState<EngineeringPlan[]>([])
+  const [loadResult, setLoadResult] = useState<{ repositoryId: number; error?: string }>()
   const effectiveId = repository?.id ?? repositoryId
+  const token = localStorage.getItem('jark.accessToken')
+  const loading = Boolean(effectiveId && token && loadResult?.repositoryId !== effectiveId)
+  const error = loadResult?.repositoryId === effectiveId
+    ? loadResult?.error
+    : effectiveId && !token ? 'Sign in to load repository data.' : undefined
 
   useEffect(() => {
-    const token = localStorage.getItem('jark.accessToken')
     if (!effectiveId || !token) return
-    void repositoryApi.get(effectiveId, token).then(setDetails).catch(() => setDetails(undefined))
-    void investigationApi.list(effectiveId, token).then(setInvestigations).catch(() => setInvestigations([]))
-  }, [effectiveId])
+    let active = true
+    void Promise.all([
+      repositoryApi.get(effectiveId, token),
+      investigationApi.list(effectiveId, token),
+      findingApi.list(effectiveId, token),
+      planApi.list(effectiveId, token),
+    ]).then(([repositoryInfo, investigationItems, findingItems, planItems]) => {
+      if (!active) return
+      setDetails(repositoryInfo)
+      setInvestigations([...investigationItems].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt)))
+      setFindings(findingItems)
+      setPlans(planItems)
+      setLoadResult({ repositoryId: effectiveId })
+    }).catch((reason: unknown) => {
+      if (active) setLoadResult({ repositoryId: effectiveId, error: reason instanceof Error ? reason.message : 'Unable to load repository overview.' })
+    })
+    return () => { active = false }
+  }, [effectiveId, token])
 
   if (!effectiveId) {
     return <section className="page">
@@ -27,7 +49,8 @@ export function Overview({ repositoryId, repository, navigate }: { repositoryId?
   const name = repository?.name ?? details?.name ?? `Repository ${effectiveId}`
   const status = repository?.status ?? details?.status ?? 'UNKNOWN'
   const technologies = repository?.detectedTechnologies ?? []
-  const latestInvestigation = investigations[0]
+  const confirmedFindings = findings.filter((finding) => finding.validationStatus === 'CONFIRMED').length
+  const approvalQueue = plans.filter((plan) => plan.status === 'PENDING_APPROVAL').length
 
   return <section className="page">
     <div className="page-heading">
@@ -38,14 +61,15 @@ export function Overview({ repositoryId, repository, navigate }: { repositoryId?
       </div>
       <span className="status-pill"><i />{status}</span>
     </div>
+    {error && <p className="notice" role="alert">{error}</p>}
     {details && <p className="mono muted">{details.url} · added {new Date(details.createdAt).toLocaleDateString()}</p>}
     {repository?.errorMessage && <p className="notice" role="alert">{repository.errorMessage}</p>}
 
     <div className="metric-grid">
-      <article className="metric-card"><span>Investigations</span><strong>{investigations.length}</strong></article>
-      <article className="metric-card"><span>Latest investigation</span><strong>{latestInvestigation ? latestInvestigation.status : 'None'}</strong></article>
+      <article className="metric-card"><span>Investigations</span><strong>{loading ? '…' : error ? '—' : investigations.length}</strong></article>
+      <article className="metric-card"><span>Confirmed findings</span><strong>{loading ? '…' : error ? '—' : confirmedFindings}</strong></article>
+      <article className="metric-card"><span>Plans awaiting approval</span><strong>{loading ? '…' : error ? '—' : approvalQueue}</strong></article>
       <article className="metric-card"><span>Repository status</span><strong>{status}</strong></article>
-      <article className="metric-card"><span>Branch</span><strong>{details?.branch ?? '—'}</strong></article>
     </div>
 
     <div className="two-column">
@@ -58,12 +82,12 @@ export function Overview({ repositoryId, repository, navigate }: { repositoryId?
               <p>Created: {new Date(details.createdAt).toLocaleString()}</p>
               <p>Updated: {new Date(details.updatedAt).toLocaleString()}</p>
             </dl>
-          : <p className="muted">Repository details are unavailable.</p>}
+          : <p className="muted">{loading ? 'Loading repository details…' : 'Repository details are unavailable.'}</p>}
       </section>
       <section className="panel">
         <h2>Recent investigations</h2>
-        {latestInvestigation
-          ? <p className="check">{latestInvestigation.title}<span>{latestInvestigation.status}</span></p>
+        {loading ? <p className="muted">Loading investigations…</p> : error ? <p className="muted">Investigation data is unavailable.</p> : investigations.length
+          ? investigations.slice(0, 4).map((item) => <p className="check" key={item.id}>{item.title}<span>{item.status}</span></p>)
           : <p className="muted">No investigations have been run for this repository yet.</p>}
       </section>
     </div>

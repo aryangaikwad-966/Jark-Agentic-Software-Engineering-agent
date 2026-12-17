@@ -23,6 +23,10 @@ logging:
     com.example.Jark: DEBUG
 
 jark:
+  security:
+    jwt:
+      # Development-only fallback; production resolves this from application-prod.yml without a default.
+      secret: ${JARK_JWT_SECRET:dm94Y29kZS1kZXZlbG9wbWVudC1qd3Qtc2VjcmV0LTMya2V5}
   workspace:
     base-dir: ${JARK_WORKSPACE_DIR:/tmp/jark/workspaces}
   rag:

@@ -20,6 +20,9 @@ public class JwtService {
 
     public JwtService(@Value("${jark.security.jwt.secret}") String base64Secret,
                       @Value("${jark.security.jwt.expiration-seconds:3600}") long expirationSeconds) {
+        if (base64Secret == null || base64Secret.isBlank()) {
+            throw new IllegalArgumentException("jark.security.jwt.secret is required");
+        }
         byte[] keyBytes = Decoders.BASE64.decode(base64Secret);
         if (keyBytes.length < 32) {
             throw new IllegalArgumentException("jark.security.jwt.secret must encode at least 256 bits");

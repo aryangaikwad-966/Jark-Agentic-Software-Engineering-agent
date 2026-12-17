@@ -10,12 +10,26 @@ export function Connect({ navigate, onConnected, onSessionChange }: { navigate: 
   const [loading, setLoading] = useState(false)
   const [authenticated, setAuthenticated] = useState(() => Boolean(localStorage.getItem('jark.accessToken')))
   const [repositories, setRepositories] = useState<RepositoryInfo[]>([])
+  const [repositoryListResult, setRepositoryListResult] = useState<{ token: string; error?: string }>()
+  const token = localStorage.getItem('jark.accessToken')
+  const loadingRepositories = Boolean(authenticated && token && repositoryListResult?.token !== token)
+  const repositoryListError = repositoryListResult?.token === token ? repositoryListResult.error : undefined
 
   useEffect(() => {
-    const token = localStorage.getItem('jark.accessToken')
     if (!token) return
-    void repositoryApi.list(token).then(setRepositories).catch(() => setRepositories([]))
-  }, [authenticated])
+    let active = true
+    void repositoryApi.list(token)
+      .then((items) => {
+        if (active) {
+          setRepositories(items)
+          setRepositoryListResult({ token })
+        }
+      })
+      .catch((reason: unknown) => {
+        if (active) setRepositoryListResult({ token, error: reason instanceof Error ? reason.message : 'Unable to load your repositories.' })
+      })
+    return () => { active = false }
+  }, [authenticated, token])
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault(); setMessage(undefined)
@@ -33,6 +47,8 @@ export function Connect({ navigate, onConnected, onSessionChange }: { navigate: 
     <p className="eyebrow">REPOSITORY</p><h1>Connect a repository</h1>
     <p>Analysis and execution occur in an isolated environment.</p>
     {authenticated ? <>
+      {loadingRepositories && <p className="muted" role="status">Loading your repositories…</p>}
+      {repositoryListError && <p className="notice" role="alert">Unable to load your repositories: {repositoryListError}</p>}
       {repositories.length > 0 && (
         <div className="panel">
           <h2>Your repositories</h2>
@@ -53,10 +69,7 @@ export function Connect({ navigate, onConnected, onSessionChange }: { navigate: 
         <label>Branch<input required value={branch} onChange={(event) => setBranch(event.target.value)} /></label>
         <button className="button primary" disabled={loading}>{loading ? 'Connecting…' : 'Analyze repository'}</button>
       </form>
-      <div className="actions">
-        <button className="button secondary" type="button" onClick={() => setMessage('GitHub OAuth is not connected to the backend yet.')}>Connect GitHub</button>
-        <button className="button secondary" type="button" onClick={() => setMessage('Repository upload is not supported by the current backend.')}>Upload repository</button>
-      </div>
+      <p className="muted">Connect a Git repository by URL. JARK checks out the selected branch into its managed workspace.</p>
     </> : <Login onAuthenticated={() => { setAuthenticated(true); onSessionChange() }} />}
     {message && <p className="notice" role="status">{message}</p>}
   </section>

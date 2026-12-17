@@ -20,6 +20,9 @@ logging:
     com.example.Jark: DEBUG
 
 jark:
+  security:
+    jwt:
+      secret: ${JARK_TEST_JWT_SECRET:dGVzdC1vbmx5LWpha2stc2VjcmV0LWtleS1yb3RhdGUtMjU2Yml0cw==}
   workspace:
     base-dir: ${java.io.tmpdir}/jark_test_workspaces
   rag:

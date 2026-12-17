@@ -6,6 +6,7 @@ export type AvatarExpression = {
   eyes: { left: AvatarEye; right: AvatarEye; spacing: number }
   perspective: number
   motion: { eyes: string; body: string }
+  colors?: { body?: string; eyes?: string }
 }
 export type AvatarEye = { width: number; height: number; x: number; y: number; angle: number }
 export type AvatarAnimation = {

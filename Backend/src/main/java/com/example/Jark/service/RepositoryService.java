@@ -34,21 +34,22 @@ public class RepositoryService {
      * For now, we perform it synchronously or in a simple async block.
      */
     @Transactional
-    public RepositoryResponse registerRepository(RegisterRepositoryRequest request) {
-        User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new ResourceNotFoundException("User", request.getUserId()));
+    public RepositoryResponse registerRepository(RegisterRepositoryRequest request, Long authenticatedUserId) {
+        String repositoryUrl = RepositoryUrlValidator.validateRepositoryUrl(request.getUrl()).toASCIIString();
+        User user = userRepository.findById(authenticatedUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", authenticatedUserId));
 
-        if (repositoryRepository.existsByUserIdAndUrl(user.getId(), request.getUrl())) {
+        if (repositoryRepository.existsByUserIdAndUrl(user.getId(), repositoryUrl)) {
             throw new IllegalArgumentException("Repository already registered for this user");
         }
 
         CodeRepository repository = new CodeRepository();
         repository.setUser(user);
-        repository.setUrl(request.getUrl());
+        repository.setUrl(repositoryUrl);
         repository.setBranch(request.getBranch());
         
         // Extract a simple name from URL
-        String name = extractNameFromUrl(request.getUrl());
+        String name = extractNameFromUrl(repositoryUrl);
         repository.setName(name);
         repository.setStatus("CLONING");
 
@@ -90,7 +91,7 @@ public class RepositoryService {
             repositoryRepository.save(repository);
             
         } catch (Exception e) {
-            log.error("Failed to ingest repository {}", repositoryId, e);
+            log.error("Failed to ingest repository {} ({})", repositoryId, e.getClass().getSimpleName());
             repository.setStatus("FAILED");
             repositoryRepository.save(repository);
         }

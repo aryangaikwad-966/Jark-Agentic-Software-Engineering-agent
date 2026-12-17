@@ -37,16 +37,18 @@ export type AvatarState =
   | 'playful'
   | 'celebrate'
 
-export type FindingSeverity = 'HIGH' | 'MEDIUM' | 'LOW'
+export type FindingSeverity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW'
 
 export interface Finding {
   id: string
   severity: FindingSeverity
   title: string
+  description?: string
   location: string
   module: string
   evidence: string[]
   status: 'Evidence-backed' | 'Generated' | 'Investigated'
+  validationStatus?: string
 }
 
 export interface RepositoryStatus {

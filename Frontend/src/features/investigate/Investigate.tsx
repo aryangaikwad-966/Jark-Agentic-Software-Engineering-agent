@@ -6,7 +6,11 @@ import type { AgentTrace, InvestigationAnalysis, ReproductionTestView } from '..
 
 const TERMINAL_STATUSES = new Set(['COMPLETED', 'FAILED_INSUFFICIENT_EVIDENCE', 'REJECTED_OUT_OF_SCOPE'])
 
-export function Investigate({ repositoryId }: { repositoryId?: number }) {
+export function Investigate({ repositoryId, investigationId, onNewInvestigation }: {
+  repositoryId?: number
+  investigationId?: number
+  onNewInvestigation: () => void
+}) {
   const [message, setMessage] = useState('')
   const [focused, setFocused] = useState(false)
   const [sent, setSent] = useState<string>()
@@ -24,46 +28,96 @@ export function Investigate({ repositoryId }: { repositoryId?: number }) {
 
   useEffect(() => {
     const token = localStorage.getItem('jark.accessToken')
-    if (!repositoryId || !token || !TERMINAL_STATUSES.has(status)) return
-    investigationApi.list(repositoryId, token)
-      .then(async (investigations) => {
-        const latest = investigations[0]
-        if (!latest) return
-        const persistedTraces = await investigationApi.traces(repositoryId, latest.id, token).catch(() => undefined)
-        if (persistedTraces?.length) setTraces((current) => current.length ? current : persistedTraces)
-        const result = await investigationApi.analysis(repositoryId, latest.id, token)
-        setAnalysis(result)
-        const repro = await investigationApi.reproductionTests(repositoryId, latest.id, token)
-        setReproTests(repro)
-      })
-      .catch(() => { setAnalysis(undefined); setReproTests([]) })
-  }, [repositoryId, status])
+    if (!repositoryId || !token || (!investigationId && !TERMINAL_STATUSES.has(status))) return
+    let active = true
+    const loadInvestigation = async () => {
+      try {
+        const investigations = await investigationApi.list(repositoryId, token)
+        const target = investigationId
+          ? investigations.find((item) => item.id === investigationId)
+          : [...investigations].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))[0]
+        if (!active) return
+        if (!target) {
+          setError('That investigation is no longer available for this repository.')
+          return
+        }
+        if (investigationId) setStatus(target.status)
+        setSent(target.title)
+        const [traceResult, analysisResult, reproductionResult] = await Promise.allSettled([
+          investigationApi.traces(repositoryId, target.id, token),
+          investigationApi.analysis(repositoryId, target.id, token),
+          investigationApi.reproductionTests(repositoryId, target.id, token),
+        ])
+        if (!active) return
+        if (traceResult.status === 'fulfilled' && traceResult.value.length > 0) setTraces(traceResult.value)
+        if (analysisResult.status === 'fulfilled') setAnalysis(analysisResult.value)
+        if (reproductionResult.status === 'fulfilled') setReproTests(reproductionResult.value)
+        const failures = [traceResult, analysisResult, reproductionResult]
+          .filter((result) => result.status === 'rejected')
+        if (failures.length) setError('Some saved investigation details could not be loaded.')
+      } catch (reason) {
+        if (active) setError(reason instanceof Error ? reason.message : 'Unable to load saved investigation.')
+      }
+    }
+    void loadInvestigation()
+    return () => { active = false }
+  }, [repositoryId, status, investigationId])
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault(); if (!message.trim()) return
-    const request = message.trim(); setSent(request); setMessage(''); setError(undefined); setAnalysis(undefined)
+    const request = message.trim()
+    onNewInvestigation()
+    setSent(request); setMessage(''); setError(undefined); setAnalysis(undefined); setTraces([]); setReproTests([])
     const token = localStorage.getItem('jark.accessToken')
     if (!repositoryId || !token) { setError('Connect an authenticated repository to run a real investigation.'); return }
     try { setStatus('Investigating'); await investigationApi.start(repositoryId, request, token) } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to start investigation.') }
   }
   const hasRepository = Boolean(repositoryId)
+  const workflowStages = [
+    { label: 'Investigation', key: 'investigation' },
+    { label: 'Cross-model falsification', key: 'falsification' },
+    { label: 'Evidence verification', key: 'verification' },
+    { label: 'Approved remediation', key: 'remediation' },
+  ]
+  const activeStage = status === 'COMPLETED'
+    ? 2
+    : status === 'Investigating' || status === 'IN_PROGRESS'
+      ? analysis?.hypotheses.length ? 1 : 0
+      : status === 'AWAITING_USER_INPUT'
+        ? 0
+        : 0
   const diagnosisText = (diagnosis?: Record<string, unknown>) => {
     const rootCause = diagnosis?.rootCause
     return typeof rootCause === 'string' ? rootCause : 'Hypothesis'
   }
   return <section className="investigate">
-    <div className="investigate-hero">
-      <JarkAvatar state={status === 'Investigating' ? 'thinking' : focused ? 'listening' : 'idle'} label={status === 'Investigating' ? 'Jark is thinking' : 'Jark is ready to listen'} />
-      <div><p className="eyebrow">{`STATUS · ${status}`}</p><h1>Ask Jark about your repository</h1><p>Visible traces contain agent actions and observations, never hidden reasoning.</p></div>
+    <div className="investigate-header">
+      <div>
+        <p className="eyebrow">{`STATUS · ${status}`}</p>
+        <h1>Investigate repository</h1>
+        <p>Ask about a failure, trace evidence, and move from hypothesis to verified finding.</p>
+      </div>
+      <JarkAvatar state={status === 'Investigating' || status === 'IN_PROGRESS' ? 'thinking' : focused ? 'listening' : 'idle'} label={status === 'Investigating' ? 'Jark is thinking' : 'Jark is ready'} />
+    </div>
+    <div className="workflow-rail" aria-label="JARK workflow">
+      {workflowStages.map((stage, index) => (
+        <div className={`workflow-step ${index === activeStage ? 'active' : ''} ${index < activeStage ? 'done' : ''}`} key={stage.key}>
+          <b>{index < activeStage ? '✓' : index + 1}</b>
+          <span>{stage.label}</span>
+        </div>
+      ))}
     </div>
     <section className="panel agent-team-panel">
-      <h2>Agent team</h2>
-      <p className="muted">Specialized roles collaborate on every investigation — diagnoses are challenged, evidence is verified, and only validated findings proceed.</p>
+      <h2>Investigation roles</h2>
+      <p className="muted">JARK's pipeline includes these roles. Diagnosis and review activity appears below only when models are configured and actually run.</p>
       <AgentTeam />
     </section>
     <div className="chat-log" role="log" aria-live="polite">
       {sent && <p className="message user">{sent}</p>}
-      {traces.map((trace) => <p className="message agent" key={trace.id}><strong>{trace.stepType}</strong> · {trace.description}{trace.observation ? <span className="muted"> — {trace.observation}</span> : null}</p>)}
+      {traces.length > 0 && <div className="assistant-reply">
+        <JarkAvatar state={status === 'IN_PROGRESS' ? 'thinking' : 'idle'} label="JARK assistant" scale={0.14} />
+        <div>{traces.map((trace) => <p className="message agent" key={trace.id}><strong>{trace.stepType}</strong> · {trace.description}{trace.observation ? <span className="muted"> — {trace.observation}</span> : null}</p>)}</div>
+      </div>}
       {!sent && <p className="empty-copy">No investigation yet. Choose a starter prompt or ask a focused repository question.</p>}
       {error && <p className="notice" role="alert">{error}</p>}
     </div>

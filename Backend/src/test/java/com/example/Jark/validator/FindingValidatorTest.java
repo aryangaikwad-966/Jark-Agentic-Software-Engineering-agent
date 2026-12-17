@@ -23,13 +23,21 @@ import com.example.Jark.entity.CodeRepository;
 import com.example.Jark.entity.Evidence;
 import com.example.Jark.entity.Finding;
 import com.example.Jark.entity.Investigation;
+import com.example.Jark.repository.CodeRepositoryRepository;
 import com.example.Jark.repository.FindingRepository;
+import com.example.Jark.service.AstAnalysisService;
 
 @ExtendWith(MockitoExtension.class)
 class FindingValidatorTest {
 
     @Mock
     private FindingRepository findingRepository;
+
+    @Mock
+    private CodeRepositoryRepository codeRepositoryRepository;
+
+    @Mock
+    private AstAnalysisService astAnalysisService;
 
     @InjectMocks
     private FindingValidator findingValidator;
@@ -181,6 +189,55 @@ class FindingValidatorTest {
         // Verify
         assertEquals(FindingValidator.REJECTED, result.getValidationStatus());
         assertTrue(result.getExplanation().contains("No valid evidence found"));
+    }
+
+    @Test
+    void testValidateFinding_RejectsFileEvidenceOutsideWorkspace() throws Exception {
+        Path outsideFile = testWorkspacePath.resolveSibling("outside-evidence-" + System.nanoTime() + ".txt");
+        Files.writeString(outsideFile, "must not be treated as repository evidence");
+
+        Evidence evidence = new Evidence();
+        evidence.setEvidenceSource("REPOSITORY");
+        evidence.setEvidenceType("FILE_CONTENT");
+        evidence.setFilePath("../" + outsideFile.getFileName());
+        evidence.setContent("external file");
+        finding.getEvidence().add(evidence);
+
+        when(findingRepository.findById(1L)).thenReturn(Optional.of(finding));
+        when(findingRepository.save(any(Finding.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        try {
+            Finding result = findingValidator.validateFinding(1L);
+            assertEquals(FindingValidator.REJECTED, result.getValidationStatus());
+        } finally {
+            Files.deleteIfExists(outsideFile);
+        }
+    }
+
+    @Test
+    void testValidateFinding_RejectsSymlinkEvidenceOutsideWorkspace() throws Exception {
+        Path outsideFile = testWorkspacePath.resolveSibling("outside-link-target-" + System.nanoTime() + ".txt");
+        Files.writeString(outsideFile, "external file");
+        Path link = testWorkspacePath.resolve("outside-link.txt");
+        Files.createSymbolicLink(link, outsideFile);
+
+        Evidence evidence = new Evidence();
+        evidence.setEvidenceSource("REPOSITORY");
+        evidence.setEvidenceType("FILE_CONTENT");
+        evidence.setFilePath("outside-link.txt");
+        evidence.setContent("linked file");
+        finding.getEvidence().add(evidence);
+
+        when(findingRepository.findById(1L)).thenReturn(Optional.of(finding));
+        when(findingRepository.save(any(Finding.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        try {
+            Finding result = findingValidator.validateFinding(1L);
+            assertEquals(FindingValidator.REJECTED, result.getValidationStatus());
+        } finally {
+            Files.deleteIfExists(link);
+            Files.deleteIfExists(outsideFile);
+        }
     }
 
     @Test

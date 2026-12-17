@@ -12,10 +12,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
-import com.example.Jark.service.RepositoryService;
-import com.example.Jark.dto.RegisterRepositoryRequest;
-import com.example.Jark.dto.RepositoryResponse;
+import com.example.Jark.entity.CodeRepository;
 import com.example.Jark.entity.User;
+import com.example.Jark.repository.CodeRepositoryRepository;
 import com.example.Jark.repository.UserRepository;
 
 import lombok.extern.slf4j.Slf4j;
@@ -26,10 +25,10 @@ import lombok.extern.slf4j.Slf4j;
 class AgentBenchmarkIntegrationTest {
 
     @Autowired
-    private RepositoryService repositoryService;
+    private AgentBenchmarkRunner benchmarkRunner;
 
     @Autowired
-    private AgentBenchmarkRunner benchmarkRunner;
+    private CodeRepositoryRepository repositoryRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -44,19 +43,16 @@ class AgentBenchmarkIntegrationTest {
         user.setEmail("test@example.com");
         user = userRepository.save(user);
         
-        // Ingest the fixture repository
         String fixturePath = Paths.get("src", "test", "resources", "fixtures", "security-bug-repo").toAbsolutePath().toString();
-        
-        RegisterRepositoryRequest request = new RegisterRepositoryRequest();
-        request.setUserId(user.getId());
-        // Since the DTO expects a Git URL, we provide a dummy one that passes regex
-        // In a real system, we'd have a separate method for local path registration
-        request.setUrl("https://github.com/fixture/security-bug-repo.git");
-        
-        // We bypass the actual cloning and manually set the local path for this test
-        // to avoid needing a real git server.
-        RepositoryResponse response = repositoryService.registerRepository(request);
-        this.fixtureRepoId = response.getId();
+
+        CodeRepository fixtureRepository = new CodeRepository();
+        fixtureRepository.setUser(user);
+        fixtureRepository.setUrl("https://github.com/fixture/security-bug-repo.git");
+        fixtureRepository.setName("security-bug-repo");
+        fixtureRepository.setBranch("main");
+        fixtureRepository.setLocalPath(fixturePath);
+        fixtureRepository.setStatus("READY");
+        this.fixtureRepoId = repositoryRepository.save(fixtureRepository).getId();
     }
 
     @Test
