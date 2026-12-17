@@ -44,7 +44,7 @@ export function App() {
     if (page === 'landing') return <Landing navigate={navigate} />
     if (page === 'connect') return <Connect navigate={navigate} onConnected={selectRepository} onSessionChange={() => setUsername(localStorage.getItem('jark.username') ?? undefined)} />
     if (page === 'analysis') return <Analysis repositoryId={repository?.id} navigate={navigate} onReady={(status) => { setRepositoryStatus(status); setRepository((current) => current ? { ...current, name: status.name, status: status.status, updatedAt: status.lastUpdatedAt } : current); navigate('overview') }} />
-    if (page === 'overview') return <Overview repository={repositoryStatus} navigate={navigate} />
+    if (page === 'overview') return <Overview repositoryId={repository?.id} repository={repositoryStatus} navigate={navigate} />
     if (page === 'investigate') return <Investigate repositoryId={repository?.id} />
     if (page === 'findings') return <Findings repositoryId={repository?.id} />
     if (page === 'plans') return <Plans repositoryId={repository?.id} />

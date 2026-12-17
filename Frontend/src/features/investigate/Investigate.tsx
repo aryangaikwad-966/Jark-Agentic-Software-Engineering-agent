@@ -45,7 +45,7 @@ export function Investigate({ repositoryId }: { repositoryId?: number }) {
     if (!repositoryId || !token) { setError('Connect an authenticated repository to run a real investigation.'); return }
     try { setStatus('Investigating'); await investigationApi.start(repositoryId, request, token) } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to start investigation.') }
   }
-  const demo = !repositoryId
+  const hasRepository = Boolean(repositoryId)
   const diagnosisText = (diagnosis?: Record<string, unknown>) => {
     const rootCause = diagnosis?.rootCause
     return typeof rootCause === 'string' ? rootCause : 'Hypothesis'
@@ -53,7 +53,7 @@ export function Investigate({ repositoryId }: { repositoryId?: number }) {
   return <section className="investigate">
     <div className="investigate-hero">
       <JarkAvatar state={status === 'Investigating' ? 'thinking' : focused ? 'listening' : 'idle'} label={status === 'Investigating' ? 'Jark is thinking' : 'Jark is ready to listen'} />
-      <div><p className="eyebrow">{demo ? 'DEMO DATA' : `STATUS · ${status}`}</p><h1>Ask Jark about your repository</h1><p>Visible traces contain agent actions and observations, never hidden reasoning.</p></div>
+      <div><p className="eyebrow">{`STATUS · ${status}`}</p><h1>Ask Jark about your repository</h1><p>Visible traces contain agent actions and observations, never hidden reasoning.</p></div>
     </div>
     <div className="chat-log" role="log" aria-live="polite">
       {sent && <p className="message user">{sent}</p>}
@@ -121,6 +121,6 @@ export function Investigate({ repositoryId }: { repositoryId?: number }) {
     )}
     <div className="prompt-chips">{['Understand this repository', 'Investigate an issue', 'Explain verification'].map((prompt) => <button key={prompt} onClick={() => setMessage(prompt)}>{prompt}</button>)}</div>
     <form className="composer" onSubmit={submit}><label className="sr-only" htmlFor="investigation-message">Ask Jark</label><textarea id="investigation-message" value={message} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onChange={(event) => setMessage(event.target.value)} placeholder="Ask Jark about your repository…" rows={2} /><button className="button primary" disabled={!message.trim()}>Send</button></form>
-    {demo && <p className="demo-note">DEMO DATA · Connect a repository to start a real investigation.</p>}
+    {!hasRepository && <p className="demo-note">Connect a repository to start a real investigation.</p>}
   </section>
 }
