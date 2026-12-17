@@ -3,18 +3,19 @@ import {
   authenticate,
   connectRepository,
   failedVerification,
+  goToWorkspace,
   installMockApi,
 } from './mockApi'
 
 async function gotoPlans(page: Page) {
-  await page.getByRole('button', { name: 'Plans', exact: true }).click()
+  await goToWorkspace(page, 'Plans')
   await expect(page.getByRole('heading', { name: 'Plans & approval' })).toBeVisible()
 }
 
 async function approvePlan(page: Page) {
   await gotoPlans(page)
   await expect(page.getByRole('heading', { name: 'Add method-level authorization' })).toBeVisible()
-  await page.getByRole('button', { name: 'Approve & execute' }).click()
+  await page.getByRole('button', { name: 'Approve plan' }).click()
   await expect(page.getByText('Plan approved.')).toBeVisible()
 }
 
@@ -27,7 +28,7 @@ test('Flow C: approve a plan, run remediation, and see verification gates pass',
   await approvePlan(page)
   expect(state.plans[0].status).toBe('APPROVED')
 
-  await page.getByRole('button', { name: 'Execution', exact: true }).click()
+  await goToWorkspace(page, 'Execution')
   await expect(page.getByRole('heading', { name: 'Remediation & verification' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Run approved remediation' }).click()
@@ -55,7 +56,7 @@ test('Flow D: failed verification is repaired within the bounded attempt limit',
   state.plans = state.plans.map((plan) => ({ ...plan, status: 'APPROVED' }))
 
   await connectRepository(page)
-  await page.getByRole('button', { name: 'Verification', exact: true }).click()
+  await goToWorkspace(page, 'Verification')
   await expect(page.getByText('VERIFICATION · FAILED')).toBeVisible()
 
   await page.getByRole('button', { name: 'Run bounded repair' }).click()
@@ -86,7 +87,7 @@ test('Flow E: exhausted repair leads to rollback with recorded evidence', async 
   state.plans = state.plans.map((plan) => ({ ...plan, status: 'APPROVED' }))
 
   await connectRepository(page)
-  await page.getByRole('button', { name: 'Verification', exact: true }).click()
+  await goToWorkspace(page, 'Verification')
 
   // Repair is disabled once the bounded attempt budget is exhausted.
   await expect(page.getByRole('button', { name: 'Run bounded repair' })).toBeDisabled()
@@ -113,25 +114,25 @@ test('Flow F: complete lifecycle from repository connect to engineering report',
   await connectRepository(page)
 
   // Investigate
-  await page.getByRole('button', { name: 'Investigate', exact: true }).click()
+  await goToWorkspace(page, 'Investigation')
   await page.getByLabel('Ask Jark').fill('Investigate the payment update endpoint')
   await page.getByRole('button', { name: 'Send' }).click()
   await expect(page.getByText('FINDING · Confirmed missing authorization')).toBeVisible()
 
   // Findings
-  await page.getByRole('button', { name: 'Findings', exact: true }).click()
+  await goToWorkspace(page, 'Findings')
   await expect(page.getByRole('heading', { name: 'Missing authorization on PaymentController.update' })).toBeVisible()
 
   // Plan + approval
   await approvePlan(page)
 
   // Remediation + verification
-  await page.getByRole('button', { name: 'Execution', exact: true }).click()
+  await goToWorkspace(page, 'Execution')
   await page.getByRole('button', { name: 'Run approved remediation' }).click()
   await expect(page.getByText('VERIFICATION · PASSED')).toBeVisible()
 
   // Report
-  await page.getByRole('button', { name: 'Reports', exact: true }).click()
+  await goToWorkspace(page, 'Reports')
   await page.getByRole('button', { name: 'Investigate missing authorization' }).first().click()
   await expect(page.getByText('VERIFIED', { exact: true })).toBeVisible()
   await expect(page.getByText(/All gates passed/)).toBeVisible()

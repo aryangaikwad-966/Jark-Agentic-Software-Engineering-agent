@@ -1,4 +1,4 @@
-name: VoxCode CI Pipeline
+name: JARK CI Pipeline
 
 on:
   push:
@@ -59,9 +59,9 @@ jobs:
         image: mysql:8.0
         env:
           MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: voxcode_test_db
-          MYSQL_USER: voxcode_user
-          MYSQL_PASSWORD: voxcode_pass
+          MYSQL_DATABASE: jark_test_db
+          MYSQL_USER: jark_user
+          MYSQL_PASSWORD: jark_pass
         ports:
           - 3306:3306
         options: >-
@@ -84,10 +84,10 @@ jobs:
       - name: Run integration tests
         run: ./mvnw verify -Dapi.version=1.44 -Dspring.profiles.active=test --batch-mode --no-transfer-progress
         env:
-          SPRING_DATASOURCE_URL: jdbc:mysql://localhost:3306/voxcode_test_db?allowPublicKeyRetrieval=true&useSSL=false
+          SPRING_DATASOURCE_URL: jdbc:mysql://localhost:3306/jark_test_db?allowPublicKeyRetrieval=true&useSSL=false
           SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
-          SPRING_DATASOURCE_USERNAME: voxcode_user
-          SPRING_DATASOURCE_PASSWORD: voxcode_pass
+          SPRING_DATASOURCE_USERNAME: jark_user
+          SPRING_DATASOURCE_PASSWORD: jark_pass
 
       - name: Upload integration test reports
         if: always()

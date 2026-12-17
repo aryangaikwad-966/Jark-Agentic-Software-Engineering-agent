@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -397,27 +398,36 @@ public class AstAnalysisService {
      * focusing on src/main/java and src/test/java directories.
      */
     List<Path> findJavaFiles(Path workspacePath) {
+        Path workspaceRoot;
+        try {
+            workspaceRoot = workspacePath.toRealPath();
+        } catch (IOException e) {
+            log.warn("Failed to resolve workspace {}: {}", workspacePath, e.getMessage());
+            return List.of();
+        }
+
         // Prefer standard Maven source directories if they exist
-        Path mainJava = workspacePath.resolve("src/main/java");
-        Path testJava = workspacePath.resolve("src/test/java");
+        Path mainJava = workspaceRoot.resolve("src/main/java");
+        Path testJava = workspaceRoot.resolve("src/test/java");
 
         List<Path> searchRoots = new ArrayList<>();
-        if (Files.isDirectory(mainJava)) {
-            searchRoots.add(mainJava);
+        if (Files.isDirectory(mainJava, LinkOption.NOFOLLOW_LINKS)) {
+            addSearchRoot(searchRoots, workspaceRoot, "src/main/java");
         }
-        if (Files.isDirectory(testJava)) {
-            searchRoots.add(testJava);
+        if (Files.isDirectory(testJava, LinkOption.NOFOLLOW_LINKS)) {
+            addSearchRoot(searchRoots, workspaceRoot, "src/test/java");
         }
 
         // Fallback: scan the entire workspace if no standard layout found
         if (searchRoots.isEmpty()) {
-            searchRoots.add(workspacePath);
+            searchRoots.add(workspaceRoot);
         }
 
         List<Path> javaFiles = new ArrayList<>();
         for (Path root : searchRoots) {
             try (Stream<Path> walk = Files.walk(root)) {
-                walk.filter(Files::isRegularFile)
+                walk.filter(path -> !Files.isSymbolicLink(path))
+                        .filter(path -> Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS))
                         .filter(p -> p.toString().endsWith(".java"))
                         .forEach(javaFiles::add);
             } catch (IOException e) {
@@ -425,5 +435,13 @@ public class AstAnalysisService {
             }
         }
         return javaFiles;
+    }
+
+    private void addSearchRoot(List<Path> searchRoots, Path workspaceRoot, String relativePath) {
+        try {
+            searchRoots.add(WorkspacePathGuard.resolveExistingDirectory(workspaceRoot, relativePath));
+        } catch (IOException | IllegalArgumentException | SecurityException e) {
+            log.warn("Skipping source directory outside the workspace");
+        }
     }
 }

@@ -180,14 +180,8 @@ public class RemediationService {
         List<String> modifiedFiles = new ArrayList<>();
 
         for (String filePath : affectedFiles) {
-            Path fullPath = Paths.get(workspacePath, filePath);
-
-            if (!Files.exists(fullPath)) {
-                log.warn("File not found, skipping: {}", fullPath);
-                continue;
-            }
-
             try {
+                Path fullPath = WorkspacePathGuard.resolveExistingFile(Paths.get(workspacePath), filePath);
                 // Apply AST modification based on plan details
                 applyAstModification(fullPath, plan);
 

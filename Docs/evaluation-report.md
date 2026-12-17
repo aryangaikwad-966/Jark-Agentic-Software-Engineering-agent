@@ -117,7 +117,7 @@ To capture a release-quality snapshot before tagging:
 ## 5. Multi-LLM vs Single-Model Comparison (VXC multi-model stage)
 
 The multi-LLM stage (`jark.llm.*`) adds independent diagnosis generation and cross-model
-falsification on top of the single-agent investigation loop. To compare honestly:
+falsification within the coordinated investigation pipeline. To compare honestly:
 
 **Baseline (single model):** leave `jark.llm.models` empty — the stage is skipped and only
 the existing agent loop runs.

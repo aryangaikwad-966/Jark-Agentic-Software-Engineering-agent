@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react'
 import { repositoryApi } from '../../lib/api'
 import type { Page, RepositoryInfo } from '../../lib/types'
 
-export function Settings({ repositoryId, navigate }: { repositoryId?: number; navigate: (page: Page) => void }) {
+export function Settings({ repositoryId, navigate, onRepositorySelected, onActiveRepositoryRemoved }: {
+  repositoryId?: number
+  navigate: (page: Page) => void
+  onRepositorySelected: (repository: RepositoryInfo) => void
+  onActiveRepositoryRemoved: () => void
+}) {
   const [repositories, setRepositories] = useState<RepositoryInfo[]>([])
   const [message, setMessage] = useState<string>()
   const [loading, setLoading] = useState(false)
@@ -21,6 +26,9 @@ export function Settings({ repositoryId, navigate }: { repositoryId?: number; na
       setLoading(true); setMessage(undefined)
       await repositoryApi.remove(repo.id, token)
       setRepositories((current) => current.filter((item) => item.id !== repo.id))
+      if (repo.id === repositoryId) {
+        onActiveRepositoryRemoved()
+      }
       setMessage(`Deleted ${repo.name}.`)
     } catch (reason) { setMessage(reason instanceof Error ? reason.message : 'Unable to delete repository.') } finally { setLoading(false) }
   }
@@ -41,7 +49,7 @@ export function Settings({ repositoryId, navigate }: { repositoryId?: number; na
               <p className="mono">{repo.url} · {repo.branch} · added {new Date(repo.createdAt).toLocaleDateString()}</p>
             </div>
             <div className="actions">
-              {repo.id !== repositoryId && <button className="button secondary" onClick={() => navigate('connect')}>Switch</button>}
+              {repo.id !== repositoryId && <button className="button secondary" onClick={() => onRepositorySelected(repo)}>Switch</button>}
               <button className="button secondary" disabled={loading} onClick={() => remove(repo)}>Delete</button>
             </div>
           </div>

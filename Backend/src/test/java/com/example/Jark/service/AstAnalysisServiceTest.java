@@ -126,6 +126,40 @@ class AstAnalysisServiceTest {
     }
 
     @Test
+    void extractAllClasses_doesNotReadJavaSymlinksOutsideWorkspace() throws IOException {
+        Path srcDir = tempDir.resolve("src/main/java/com/example");
+        Files.createDirectories(srcDir);
+        Path outsideFile = tempDir.resolveSibling("outside-" + System.nanoTime() + ".java");
+        Files.writeString(outsideFile, "package com.example; public class ExternalSecret {}");
+        Path link = srcDir.resolve("ExternalSecret.java");
+        Files.createSymbolicLink(link, outsideFile);
+
+        try {
+            assertTrue(astAnalysisService.extractAllClasses(tempDir).isEmpty());
+        } finally {
+            Files.deleteIfExists(link);
+            Files.deleteIfExists(outsideFile);
+        }
+    }
+
+    @Test
+    void extractAllClasses_doesNotTraverseSymlinkedSourceRoot() throws IOException {
+        Path outsideSource = Files.createDirectory(tempDir.resolveSibling("outside-source-" + System.nanoTime()));
+        Files.writeString(outsideSource.resolve("ExternalSecret.java"),
+                "package com.example; public class ExternalSecret {}");
+        Path sourceLink = tempDir.resolve("src");
+        Files.createSymbolicLink(sourceLink, outsideSource);
+
+        try {
+            assertTrue(astAnalysisService.extractAllClasses(tempDir).isEmpty());
+        } finally {
+            Files.deleteIfExists(sourceLink);
+            Files.deleteIfExists(outsideSource.resolve("ExternalSecret.java"));
+            Files.deleteIfExists(outsideSource);
+        }
+    }
+
+    @Test
     void findClassesWithAnnotation_shouldFilterByAnnotation() throws IOException {
         Path srcDir = tempDir.resolve("src/main/java/com/example");
         Files.createDirectories(srcDir);

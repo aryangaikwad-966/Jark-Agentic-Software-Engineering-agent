@@ -32,9 +32,7 @@ public class RepositoryController {
     public ResponseEntity<ApiResponse<RepositoryResponse>> registerRepository(
             @Valid @RequestBody RegisterRepositoryRequest request,
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
-        request.setUserId(requireUser(authenticatedUser));
-        
-        RepositoryResponse response = repositoryService.registerRepository(request);
+        RepositoryResponse response = repositoryService.registerRepository(request, requireUser(authenticatedUser));
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Repository registered and ingestion started", response));

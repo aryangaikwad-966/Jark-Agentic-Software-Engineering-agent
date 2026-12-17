@@ -54,7 +54,7 @@ class RepositoryServiceTest {
     @Test
     void registerRepository_ShouldSaveAndTriggerIngestion() {
         // Arrange
-        RegisterRepositoryRequest request = new RegisterRepositoryRequest(1L, "https://github.com/test/repo.git", "main");
+        RegisterRepositoryRequest request = new RegisterRepositoryRequest("https://github.com/test/repo.git", "main");
         
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(repositoryRepository.existsByUserIdAndUrl(1L, "https://github.com/test/repo.git")).thenReturn(false);
@@ -75,7 +75,7 @@ class RepositoryServiceTest {
         when(repositoryValidator.validateJavaSpringProject(any(), any())).thenReturn(true);
 
         // Act
-        RepositoryResponse response = repositoryService.registerRepository(request);
+        RepositoryResponse response = repositoryService.registerRepository(request, 1L);
 
         // Assert
         assertNotNull(response);
@@ -88,20 +88,30 @@ class RepositoryServiceTest {
 
     @Test
     void registerRepository_WhenUserNotFound_ShouldThrowException() {
-        RegisterRepositoryRequest request = new RegisterRepositoryRequest(999L, "https://github.com/test/repo.git", "main");
+        RegisterRepositoryRequest request = new RegisterRepositoryRequest("https://github.com/test/repo.git", "main");
         
         when(userRepository.findById(999L)).thenReturn(Optional.empty());
 
-        assertThrows(ResourceNotFoundException.class, () -> repositoryService.registerRepository(request));
+        assertThrows(ResourceNotFoundException.class, () -> repositoryService.registerRepository(request, 999L));
     }
 
     @Test
     void registerRepository_WhenAlreadyExists_ShouldThrowException() {
-        RegisterRepositoryRequest request = new RegisterRepositoryRequest(1L, "https://github.com/test/repo.git", "main");
+        RegisterRepositoryRequest request = new RegisterRepositoryRequest("https://github.com/test/repo.git", "main");
         
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(repositoryRepository.existsByUserIdAndUrl(1L, "https://github.com/test/repo.git")).thenReturn(true);
 
-        assertThrows(IllegalArgumentException.class, () -> repositoryService.registerRepository(request));
+        assertThrows(IllegalArgumentException.class, () -> repositoryService.registerRepository(request, 1L));
+    }
+
+    @Test
+    void registerRepository_RejectsUnsafeUrlBeforeSavingRepository() {
+        RegisterRepositoryRequest request = new RegisterRepositoryRequest(
+                "https://127.0.0.1/org/repo.git", "main");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> repositoryService.registerRepository(request, 1L));
+        verifyNoInteractions(userRepository, repositoryRepository, gitService);
     }
 }

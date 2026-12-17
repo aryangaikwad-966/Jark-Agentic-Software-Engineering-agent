@@ -356,3 +356,8 @@ export async function connectRepository(page: Page) {
   await page.getByRole('button', { name: 'Analyze repository' }).click()
   await page.waitForURL(/#overview$/)
 }
+
+export async function goToWorkspace(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Open workspace navigation' }).click()
+  await page.getByRole('button', { name, exact: true }).click()
+}

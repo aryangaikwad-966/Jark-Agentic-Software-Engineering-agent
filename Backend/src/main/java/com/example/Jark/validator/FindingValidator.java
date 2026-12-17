@@ -6,11 +6,13 @@ import com.example.Jark.entity.Finding;
 import com.example.Jark.repository.CodeRepositoryRepository;
 import com.example.Jark.repository.FindingRepository;
 import com.example.Jark.service.AstAnalysisService;
+import com.example.Jark.service.WorkspacePathGuard;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -166,7 +168,7 @@ public class FindingValidator {
             case "DEPENDENCY" -> ValidationResult.valid(); // Dependency evidence is graph-based, harder to validate deterministically
             default -> {
                 log.warn("Unknown evidence type: {}", evidenceType);
-                yield ValidationResult.valid(); // Be lenient with unknown types for now
+                yield ValidationResult.invalid("Unsupported evidence type: " + evidenceType);
             }
         };
     }
@@ -278,13 +280,10 @@ public class FindingValidator {
             return ValidationResult.invalid("File evidence missing file path");
         }
 
-        Path fullPath = workspacePath.resolve(filePath);
-        if (!Files.exists(fullPath)) {
-            return ValidationResult.invalid("File not found in repository: " + filePath);
-        }
-
-        if (!Files.isRegularFile(fullPath)) {
-            return ValidationResult.invalid("Path is not a regular file: " + filePath);
+        try {
+            WorkspacePathGuard.resolveExistingFile(workspacePath, filePath);
+        } catch (IOException | IllegalArgumentException | SecurityException exception) {
+            return ValidationResult.invalid("File path is unavailable or outside the repository workspace");
         }
 
         return ValidationResult.valid();
@@ -309,9 +308,10 @@ public class FindingValidator {
     private ValidationResult validateFindingFields(Finding finding, Path workspacePath) {
         // Validate file path if specified
         if (finding.getFilePath() != null && !finding.getFilePath().isBlank()) {
-            Path fullPath = workspacePath.resolve(finding.getFilePath());
-            if (!Files.exists(fullPath)) {
-                return ValidationResult.invalid("Finding file path does not exist: " + finding.getFilePath());
+            try {
+                WorkspacePathGuard.resolveExistingFile(workspacePath, finding.getFilePath());
+            } catch (IOException | IllegalArgumentException | SecurityException exception) {
+                return ValidationResult.invalid("Finding file path is unavailable or outside the repository workspace");
             }
         }
 

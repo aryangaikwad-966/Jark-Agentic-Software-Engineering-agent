@@ -24,9 +24,10 @@ export function App() {
     try { return JSON.parse(localStorage.getItem('jark.activeRepository') ?? '') as RepositoryInfo } catch { return undefined }
   })
   const [repositoryStatus, setRepositoryStatus] = useState<RepositoryStatus>()
+  const [selectedInvestigationId, setSelectedInvestigationId] = useState<number>()
   const [username, setUsername] = useState(() => localStorage.getItem('jark.username') ?? undefined)
   const [theme, setTheme] = useState<'dark' | 'light'>(() => localStorage.getItem('jark.theme') === 'light' ? 'light' : 'dark')
-  const [showWelcome, setShowWelcome] = useState(true)
+  const [showWelcome, setShowWelcome] = useState(() => localStorage.getItem('jark.welcomeSeen') !== 'true')
   const closeWelcome = () => setShowWelcome(false)
   const navigate = (next: Page) => { window.location.hash = next; setPage(next) }
   useEffect(() => { const sync = () => setPage(readPage()); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync) }, [])
@@ -34,25 +35,39 @@ export function App() {
   useEffect(() => { if (repository) localStorage.setItem('jark.activeRepository', JSON.stringify(repository)); else localStorage.removeItem('jark.activeRepository') }, [repository])
   const selectRepository = (next: RepositoryInfo) => {
     setRepository(next)
-    setRepositoryStatus({ id: next.id, name: next.name, status: next.status as RepositoryStatus['status'], isJavaSpring: false, detectedTechnologies: [], lastUpdatedAt: next.updatedAt })
+    setRepositoryStatus(undefined)
+    setSelectedInvestigationId(undefined)
   }
   const signOut = () => {
     for (const key of ['jark.accessToken', 'jark.username', 'jark.userId', 'jark.activeRepository']) localStorage.removeItem(key)
-    setUsername(undefined); setRepository(undefined); setRepositoryStatus(undefined); navigate('landing')
+    setUsername(undefined); setRepository(undefined); setRepositoryStatus(undefined); setSelectedInvestigationId(undefined); navigate('landing')
   }
   const screen = (() => {
     if (page === 'landing') return <Landing navigate={navigate} />
     if (page === 'connect') return <Connect navigate={navigate} onConnected={selectRepository} onSessionChange={() => setUsername(localStorage.getItem('jark.username') ?? undefined)} />
     if (page === 'analysis') return <Analysis repositoryId={repository?.id} navigate={navigate} onReady={(status) => { setRepositoryStatus(status); setRepository((current) => current ? { ...current, name: status.name, status: status.status, updatedAt: status.lastUpdatedAt } : current); navigate('overview') }} />
     if (page === 'overview') return <Overview repositoryId={repository?.id} repository={repositoryStatus} navigate={navigate} />
-    if (page === 'investigate') return <Investigate repositoryId={repository?.id} />
-    if (page === 'findings') return <Findings repositoryId={repository?.id} />
+    if (page === 'investigate') return <Investigate
+      repositoryId={repository?.id}
+      investigationId={selectedInvestigationId}
+      onNewInvestigation={() => setSelectedInvestigationId(undefined)}
+    />
+    if (page === 'findings') return <Findings repositoryId={repository?.id} navigate={navigate} />
     if (page === 'plans') return <Plans repositoryId={repository?.id} />
     if (page === 'execution') return <Execution repositoryId={repository?.id} />
     if (page === 'verification') return <Execution repositoryId={repository?.id} initialTab="verification" />
-    if (page === 'reports') return <Reports repositoryId={repository?.id} />
-    if (page === 'history') return <History repositoryId={repository?.id} navigate={navigate} />
-    if (page === 'settings') return <Settings repositoryId={repository?.id} navigate={navigate} />
+    if (page === 'reports') return <Reports repositoryId={repository?.id} investigationId={selectedInvestigationId} />
+    if (page === 'history') return <History
+      repositoryId={repository?.id}
+      onOpenInvestigation={(id) => { setSelectedInvestigationId(id); navigate('investigate') }}
+      onOpenReport={(id) => { setSelectedInvestigationId(id); navigate('reports') }}
+    />
+    if (page === 'settings') return <Settings
+      repositoryId={repository?.id}
+      navigate={navigate}
+      onRepositorySelected={(next) => { selectRepository(next); navigate('overview') }}
+      onActiveRepositoryRemoved={() => { setRepository(undefined); setRepositoryStatus(undefined); navigate('connect') }}
+    />
     return <UnavailablePanel title="Page" detail="This page is not available yet." />
   })()
   return <>

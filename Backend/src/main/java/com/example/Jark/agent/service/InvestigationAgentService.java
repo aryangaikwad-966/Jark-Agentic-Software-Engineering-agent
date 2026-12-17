@@ -123,8 +123,11 @@ public class InvestigationAgentService {
         // checked against actual repository artifacts; only CONFIRMED findings may
         // proceed to plan generation. Unsupported hypotheses can never become
         // confirmed findings — REJECTED stays rejected.
-        List<Finding> confirmedFindings = findings.isEmpty() ? List.of()
+        List<Finding> validatedFindings = findings.isEmpty() ? List.of()
                 : findingValidator.validateInvestigationFindings(investigation.getId());
+        List<Finding> confirmedFindings = validatedFindings.stream()
+                .filter(finding -> FindingValidator.CONFIRMED.equals(finding.getValidationStatus()))
+                .toList();
 
         // Step 7: Update investigation status based on validated outcome
         if (!confirmedFindings.isEmpty()) {

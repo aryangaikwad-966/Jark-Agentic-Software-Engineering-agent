@@ -150,7 +150,7 @@ The most important engineering rule:
 
 **TIER 1 — PRIMARY IDENTITY**
 - **Backend:** Java 21, Spring Boot, Maven
-- **Agentic AI:** Spring AI, one adaptive primary agent, tool calling, structured agent state, persisted decision/engineering traces
+- **Agentic AI:** Spring AI Investigator role, tool calling, coordinated diagnosis/falsification, structured agent state and persisted decision/engineering traces
 - **Repository Intelligence:** JavaParser for AST/program structure, JGraphT for dependency relationships, Repository Index for unified querying
 - **Evidence Engine:** Structured evidence model, finding validation
 

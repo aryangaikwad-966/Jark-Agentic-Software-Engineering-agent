@@ -3,10 +3,63 @@ import type { Page, RepositoryStatus } from '../../lib/types'
 import { repositoryApi } from '../../lib/api'
 import { JarkAvatar } from '../../design/JarkAvatar'
 
-const stages = ['Repository connected', 'Files indexed', 'Java files detected', 'AST analysis', 'Building dependency graph', 'Preparing RAG index', 'Preparing agent tools']
 export function Analysis({ repositoryId, navigate, onReady }: { repositoryId?: number; navigate: (page: Page) => void; onReady: (status: RepositoryStatus) => void }) {
   const [status, setStatus] = useState<RepositoryStatus>()
   const [error, setError] = useState<string>()
-  useEffect(() => { if (!repositoryId) return; const token = localStorage.getItem('jark.accessToken'); if (!token) return; let active = true; const poll = async () => { try { const next = await repositoryApi.status(repositoryId, token); if (!active) return; setStatus(next); if (next.status === 'READY') { onReady(next); return } if (next.status === 'FAILED') { setError(next.errorMessage ?? 'Analysis failed.'); return } window.setTimeout(poll, 2500) } catch (reason) { if (active) setError(reason instanceof Error ? reason.message : 'Unable to read analysis status.') } }; poll(); return () => { active = false } }, [onReady, repositoryId])
-  return <section className="analysis"><JarkAvatar state="working" label="Jark is analyzing the repository" /><div><p className="eyebrow">REPOSITORY ANALYSIS</p><h1>Analyzing repository</h1><ol className="progress-list">{stages.map((stage, index) => <li key={stage} className={status?.status === 'READY' ? 'complete' : index === 0 ? 'active' : ''} style={{ '--step-index': index } as React.CSSProperties}>{status?.status === 'READY' ? '✓' : index === 0 ? '●' : '○'} {stage}</li>)}</ol>{!repositoryId ? <><p className="notice" role="alert">No repository is connected yet.</p><button className="button primary" onClick={() => navigate('connect')}>Connect a repository</button></> : error ? <p className="notice" role="alert">{error}</p> : <p className="muted" role="status">Status: {status?.status ?? 'Waiting for repository registration'}</p>}</div></section>
+  const token = localStorage.getItem('jark.accessToken')
+  useEffect(() => {
+    if (!repositoryId || !token) return
+    let active = true
+    let timer: number | undefined
+    const poll = async () => {
+      try {
+        const next = await repositoryApi.status(repositoryId, token)
+        if (!active) return
+        setStatus(next)
+        if (next.status === 'READY') {
+          onReady(next)
+          return
+        }
+        if (next.status === 'FAILED') {
+          setError(next.errorMessage ?? 'Repository analysis failed.')
+          return
+        }
+        timer = window.setTimeout(poll, 2500)
+      } catch (reason) {
+        if (active) setError(reason instanceof Error ? reason.message : 'Unable to read analysis status.')
+      }
+    }
+    void poll()
+    return () => {
+      active = false
+      if (timer !== undefined) window.clearTimeout(timer)
+    }
+  }, [onReady, repositoryId, token])
+
+  const statusLabel = status?.status ?? 'Checking status'
+  const visibleError = error ?? (repositoryId && !token ? 'Sign in to check repository analysis status.' : undefined)
+  const isPending = status && ['PENDING', 'CLONING', 'VALIDATING'].includes(status.status)
+  return <section className="analysis">
+    <JarkAvatar state={isPending || !status ? 'working' : 'idle'} label={isPending ? 'Repository analysis in progress' : 'Repository status'} />
+    <div>
+      <p className="eyebrow">REPOSITORY ANALYSIS</p>
+      <h1>{status?.status === 'READY' ? 'Repository ready' : status?.status === 'FAILED' ? 'Analysis stopped' : 'Preparing repository'}</h1>
+      {!repositoryId ? <>
+        <p className="notice" role="alert">No repository is connected yet.</p>
+        <button className="button primary" onClick={() => navigate('connect')}>Connect a repository</button>
+      </> : <>
+        <div className="panel repository-analysis-status">
+          <span className="status-pill"><i className={status?.status === 'READY' ? '' : 'is-pending'} />{statusLabel}</span>
+          <p>{status?.status === 'READY'
+            ? 'The repository workspace is ready for investigation.'
+            : status?.status === 'FAILED'
+              ? status.errorMessage ?? 'Repository analysis failed.'
+              : 'JARK is preparing the repository. This view reports the backend status; detailed indexing progress is not currently exposed.'}</p>
+          {status?.detectedTechnologies?.length ? <p className="mono">{status.detectedTechnologies.join(' · ')}</p> : null}
+        </div>
+        {visibleError && <p className="notice" role="alert">{visibleError}</p>}
+        {status?.status === 'FAILED' && <button className="button secondary" onClick={() => navigate('connect')}>Return to repositories</button>}
+      </>}
+    </div>
+  </section>
 }

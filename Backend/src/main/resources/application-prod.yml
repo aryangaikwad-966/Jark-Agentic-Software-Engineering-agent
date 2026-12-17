@@ -43,3 +43,9 @@ management:
     export:
       prometheus:
         enabled: true
+
+jark:
+  security:
+    jwt:
+      secret: ${JARK_JWT_SECRET}
+      expiration-seconds: ${JARK_JWT_EXPIRATION_SECONDS:3600}
