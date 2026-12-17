@@ -1,9 +1,8 @@
-# Jark - Agentic Software Engineering agent
+# JARK — Multi-Agent AI Debugging Agent for Spring Boot
 
-Jark is an Agentic AI system for Java/Spring repository intelligence that uses AST analysis, dependency analysis, and RAG to investigate engineering problems, gather and validate evidence, create engineering plans, perform human-approved bounded remediation, and verify or roll back changes.
+JARK is a multi-agent AI debugging system that investigates real Spring Boot repository problems, coordinates independent AI diagnoses, challenges unsupported conclusions, verifies root causes using actual code evidence and safely executes developer-approved remediation.
 
-**Core Principle:**
-Understand → Retrieve → Investigate → Prove → Plan → Act → Verify
+**Core philosophy: Evidence decides, not AI confidence.**
 
 **Core Thesis:**
 "Understand before changing, prove before acting, and verify after acting."
@@ -14,10 +13,10 @@ Jark is a **multi-LLM evidence-backed investigation agent**: multiple configured
 
 ```
 Repository → Repository Intelligence (AST + Dependency Graph + Repository Index) → Hybrid Repository-Aware RAG
-  → One Adaptive Primary Agent (tool-calling investigation loop)
-  → Multi-LLM Stage: independent model diagnoses → hypothesis normalization → cross-model falsification → reviewer-requested evidence
-  → Evidence Engine → Finding Validation → Reproduction Test (generate → validate → execute in sandbox)
-  → Engineering Plan → Human Approval → Bounded Remediation (AST transforms / AI patches)
+  → INVESTIGATION: tool-calling investigation and repository context
+  → CROSS-MODEL FALSIFICATION: independent diagnoses → hypothesis normalization → reviewer challenges
+  → EVIDENCE-BASED VERIFICATION: Evidence Engine → FindingValidator → reproduction test
+  → APPROVED REMEDIATION: Engineering Plan → Human Approval → Bounded Remediation
   → Isolated Docker Workspace → Build + Tests + Static Analysis + Diff/Scope Validation (7 gates)
   → PASS (Accept) / FAIL (Bounded Repair, oscillation-guarded) / FAIL after retry budget (Rollback)
   → Engineering Report → Evaluation
@@ -28,7 +27,7 @@ Repository → Repository Intelligence (AST + Dependency Graph + Repository Inde
 
 **TIER 1 — PRIMARY IDENTITY**
 - **Backend:** Java 21, Spring Boot, Maven
-- **Agentic AI:** Spring AI, one adaptive primary agent, tool calling, structured agent state, persisted decision/engineering traces
+- **Agentic AI:** Spring AI investigator role, tool calling, coordinated diagnosis/falsification, structured agent state and persisted decision/engineering traces
 - **Multi-LLM:** `jark.llm` model registry — configurable providers (Ollama, OpenAI-compatible), per-model roles (`diagnosis`/`review`), bounded concurrent execution with per-model timeouts and call budgets. Independent diagnoses, structured `ModelDiagnosis`/`ChallengeVerdict` JSON, hypothesis dedup with provenance — **no majority voting**
 - **Repository Intelligence:** JavaParser for AST/program structure, JGraphT for dependency relationships, Repository Index for unified querying (cached per workspace fingerprint)
 - **Evidence Engine:** Structured evidence model, finding validation, hypothesis↔evidence links, reproduction-test evidence
@@ -212,7 +211,7 @@ npm run test:e2e      # Playwright flows A–G (mocked backend; CI runs on relea
 
 ## Multi-LLM Investigation
 
-Jark runs a multi-model stage alongside the single-agent investigation loop:
+JARK runs a coordinated investigation pipeline with independent diagnosis and cross-model falsification:
 
 1. **Independent diagnoses** — each configured model investigates the same evidence and returns a structured `ModelDiagnosis` (root cause, confidence, supporting evidence, suggested tools).
 2. **Normalization** — diagnoses are deduplicated into `Hypothesis` entities with full provenance (which model proposed what).

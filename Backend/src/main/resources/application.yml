@@ -42,7 +42,7 @@ jark:
     enabled: ${JARK_MCP_ENABLED:false}
   llm:
     # Multi-LLM investigation stage: independent diagnosis + cross-model falsification.
-    # With an empty models list the stage is skipped and the single-agent flow is unchanged.
+    # With an empty models list, only the Investigator tool loop runs and the cross-model stage is skipped.
     multi-model-enabled: ${JARK_LLM_MULTI_MODEL_ENABLED:true}
     # Example configuration (uncomment and adapt; secrets come from env vars only):
     # models:

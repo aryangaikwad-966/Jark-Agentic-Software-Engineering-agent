@@ -120,9 +120,9 @@ public class Evidence {
                 className != null && !className.isBlank();
             case "FILE_CONTENT" -> 
                 filePath != null && !filePath.isBlank();
-            case "SEMANTIC_CHUNK" -> 
+            case "SEMANTIC_CHUNK" ->
                 content != null && !content.isBlank();
-            default -> true;
+            default -> false;
         };
     }
 }

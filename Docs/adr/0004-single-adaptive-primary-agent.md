@@ -1,18 +1,20 @@
-# ADR 0004: One Adaptive Primary Agent
+# ADR 0004: Single Adaptive Primary Agent (Superseded)
 
-Status: Accepted
+Status: Superseded by ADR 0007
 Date: 2026-12
+Superseded: 2026-12
 
 ## Context
 
-Multi-agent swarms add orchestration complexity and cost. Jark's investigation loop is a
-single decision cycle: classify → plan → call tools → gather evidence → conclude.
+The original design used one adaptive primary agent for the investigation loop. It did not
+describe the later coordinated multi-model diagnosis and evidence-verification pipeline.
 
 ## Decision
 
-Use one adaptive primary agent (`InvestigationAgentService`) with Spring AI tool calling,
-structured decisions (`InvestigationDecision`), and persisted `AgentTrace` records. Hidden
-chain-of-thought is never exposed; only observable actions/observations are stored and streamed.
+Preserve `InvestigationAgentService` as the Investigator role and repository-tool loop.
+It remains a component of the coordinated JARK pipeline, not the entire investigation
+architecture. Diagnosis, cross-model falsification, evidence verification, finding validation
+and remediation are handled by the existing services documented in ADR 0007.
 
 ## Consequences
 

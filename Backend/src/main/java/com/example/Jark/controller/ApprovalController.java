@@ -2,12 +2,14 @@ package com.example.Jark.controller;
 
 import com.example.Jark.dto.ApiResponse;
 import com.example.Jark.entity.Approval;
+import com.example.Jark.entity.Investigation;
+import com.example.Jark.repository.ApprovalRepository;
+import com.example.Jark.repository.InvestigationRepository;
 import com.example.Jark.service.ApprovalService;
 import com.example.Jark.service.RepositoryAccessService;
 import com.example.Jark.repository.PlanRepository;
 import com.example.Jark.exception.ResourceNotFoundException;
 import com.example.Jark.security.AuthenticatedUser;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -30,6 +32,8 @@ public class ApprovalController {
     private final ApprovalService approvalService;
     private final PlanRepository planRepository;
     private final RepositoryAccessService repositoryAccessService;
+    private final ApprovalRepository approvalRepository;
+    private final InvestigationRepository investigationRepository;
 
     /**
      * Approves an engineering plan.
@@ -90,8 +94,9 @@ public class ApprovalController {
      */
     @GetMapping("/plan/{planId}")
     public ResponseEntity<ApiResponse<List<Approval>>> getApprovalsForPlan(
-            @PathVariable Long planId) {
-        
+            @PathVariable Long planId,
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        requirePlanOwner(planId, authenticatedUser);
         log.info("GET /api/v1/approvals/plan/{}", planId);
         
         List<Approval> approvals = approvalService.getApprovalsForPlan(planId);
@@ -106,8 +111,9 @@ public class ApprovalController {
      */
     @GetMapping("/plan/{planId}/approved")
     public ResponseEntity<ApiResponse<List<Approval>>> getApprovedApprovalsForPlan(
-            @PathVariable Long planId) {
-        
+            @PathVariable Long planId,
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        requirePlanOwner(planId, authenticatedUser);
         log.info("GET /api/v1/approvals/plan/{}/approved", planId);
         
         List<Approval> approvals = approvalService.getApprovedApprovalsForPlan(planId);
@@ -122,8 +128,9 @@ public class ApprovalController {
      */
     @GetMapping("/plan/{planId}/status")
     public ResponseEntity<ApiResponse<String>> getPlanApprovalStatus(
-            @PathVariable Long planId) {
-        
+            @PathVariable Long planId,
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        requirePlanOwner(planId, authenticatedUser);
         log.info("GET /api/v1/approvals/plan/{}/status", planId);
         
         String status = approvalService.getPlanApprovalStatus(planId);
@@ -138,8 +145,9 @@ public class ApprovalController {
      */
     @GetMapping("/user/{userId}")
     public ResponseEntity<ApiResponse<List<Approval>>> getApprovalsForUser(
-            @PathVariable Long userId) {
-        
+            @PathVariable Long userId,
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        requireAuthenticatedUser(userId, authenticatedUser);
         log.info("GET /api/v1/approvals/user/{}", userId);
         
         List<Approval> approvals = approvalService.getApprovalsForUser(userId);
@@ -154,8 +162,9 @@ public class ApprovalController {
      */
     @GetMapping("/investigation/{investigationId}/approved")
     public ResponseEntity<ApiResponse<List<Approval>>> getApprovedApprovalsForInvestigation(
-            @PathVariable Long investigationId) {
-        
+            @PathVariable Long investigationId,
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        requireInvestigationOwner(investigationId, authenticatedUser);
         log.info("GET /api/v1/approvals/investigation/{}/approved", investigationId);
         
         List<Approval> approvals = approvalService.getApprovedApprovalsForInvestigation(investigationId);
@@ -170,8 +179,11 @@ public class ApprovalController {
      */
     @PostMapping("/{approvalId}/mark-used")
     public ResponseEntity<ApiResponse<Void>> markApprovalAsUsed(
-            @PathVariable Long approvalId) {
-        
+            @PathVariable Long approvalId,
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
+        Approval approval = approvalRepository.findById(approvalId)
+                .orElseThrow(() -> new ResourceNotFoundException("Approval", approvalId));
+        requirePlanOwner(approval.getPlan().getId(), authenticatedUser);
         log.info("POST /api/v1/approvals/{}/mark-used", approvalId);
         
         approvalService.markApprovalAsUsed(approvalId);
@@ -179,9 +191,33 @@ public class ApprovalController {
     }
 
     private Long requirePlanOwner(Long planId, AuthenticatedUser authenticatedUser) {
+        if (authenticatedUser == null) {
+            throw new org.springframework.security.access.AccessDeniedException("Authentication is required");
+        }
         var plan = planRepository.findById(planId)
                 .orElseThrow(() -> new ResourceNotFoundException("Plan", planId));
         repositoryAccessService.requireOwnedRepository(plan.getFinding().getRepository().getId(), authenticatedUser);
         return authenticatedUser.id();
+    }
+
+    private void requireAuthenticatedUser(Long userId, AuthenticatedUser authenticatedUser) {
+        if (authenticatedUser == null) {
+            throw new org.springframework.security.access.AccessDeniedException("Authentication is required");
+        }
+        if (!userId.equals(authenticatedUser.id())) {
+            throw new org.springframework.security.access.AccessDeniedException("Cannot access another user's approvals");
+        }
+    }
+
+    private void requireInvestigationOwner(Long investigationId, AuthenticatedUser authenticatedUser) {
+        if (authenticatedUser == null) {
+            throw new org.springframework.security.access.AccessDeniedException("Authentication is required");
+        }
+        Investigation investigation = investigationRepository.findById(investigationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Investigation", investigationId));
+        if (investigation.getRepository() == null) {
+            throw new ResourceNotFoundException("Investigation", investigationId);
+        }
+        repositoryAccessService.requireOwnedRepository(investigation.getRepository().getId(), authenticatedUser);
     }
 }

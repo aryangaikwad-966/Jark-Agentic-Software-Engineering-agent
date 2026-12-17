@@ -18,10 +18,16 @@ export function Findings({ repositoryId }: { repositoryId?: number }) {
   useEffect(() => {
     if (!repositoryId || !token) return
     void findingApi.list(repositoryId, token).then((items) => setRealFindings(items.map((item) => ({
-      id: String(item.id), severity: item.severity === 'CRITICAL' ? 'HIGH' : item.severity, title: item.title,
+      id: String(item.id),
+      severity: item.severity === 'CRITICAL' ? 'HIGH' : item.severity,
+      title: item.title,
       location: `${item.filePath}${item.lineRange ? `:${item.lineRange}` : ''}`, module: item.issueType.toLowerCase(),
       evidence: [],
-      status: item.validationStatus === 'CONFIRMED' ? 'Evidence-backed' : 'Investigated',
+      status: item.validationStatus === 'CONFIRMED'
+        ? 'Evidence-backed'
+        : item.validationStatus === 'PENDING_VALIDATION'
+          ? 'Generated'
+          : 'Investigated',
     })))).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Unable to load findings.'))
   }, [repositoryId, token])
 

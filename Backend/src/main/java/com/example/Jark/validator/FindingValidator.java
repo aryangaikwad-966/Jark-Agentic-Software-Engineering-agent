@@ -166,7 +166,7 @@ public class FindingValidator {
             case "DEPENDENCY" -> ValidationResult.valid(); // Dependency evidence is graph-based, harder to validate deterministically
             default -> {
                 log.warn("Unknown evidence type: {}", evidenceType);
-                yield ValidationResult.valid(); // Be lenient with unknown types for now
+                yield ValidationResult.invalid("Unsupported evidence type: " + evidenceType);
             }
         };
     }
