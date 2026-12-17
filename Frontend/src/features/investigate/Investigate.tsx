@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { JarkAvatar } from '../../design/JarkAvatar'
+import { AgentTeam } from '../../design/AgentTeam'
 import { investigationApi, subscribeToInvestigationEvents } from '../../lib/api'
 import type { AgentTrace, InvestigationAnalysis, ReproductionTestView } from '../../lib/types'
 
@@ -55,6 +56,11 @@ export function Investigate({ repositoryId }: { repositoryId?: number }) {
       <JarkAvatar state={status === 'Investigating' ? 'thinking' : focused ? 'listening' : 'idle'} label={status === 'Investigating' ? 'Jark is thinking' : 'Jark is ready to listen'} />
       <div><p className="eyebrow">{`STATUS · ${status}`}</p><h1>Ask Jark about your repository</h1><p>Visible traces contain agent actions and observations, never hidden reasoning.</p></div>
     </div>
+    <section className="panel agent-team-panel">
+      <h2>Agent team</h2>
+      <p className="muted">Specialized roles collaborate on every investigation — diagnoses are challenged, evidence is verified, and only validated findings proceed.</p>
+      <AgentTeam />
+    </section>
     <div className="chat-log" role="log" aria-live="polite">
       {sent && <p className="message user">{sent}</p>}
       {traces.map((trace) => <p className="message agent" key={trace.id}><strong>{trace.stepType}</strong> · {trace.description}{trace.observation ? <span className="muted"> — {trace.observation}</span> : null}</p>)}

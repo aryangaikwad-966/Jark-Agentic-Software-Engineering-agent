@@ -4,13 +4,15 @@ import { animationForState, avatarData, type AvatarEye } from './avatarState'
 
 const fallbackExpression = avatarData.expressions.neutral
 
-function cssEye(eye: AvatarEye, spacing: number, side: -1 | 1, pointer: { x: number; y: number }) {
-  const left = side * spacing / 2 + eye.x + pointer.x * 6
-  const top = eye.y + pointer.y * 5
-  return { '--eye-offset-x': `${left}px`, '--eye-offset-y': `${top}px`, '--eye-width': `${eye.width}px`, '--eye-height': `${Math.max(2, eye.height)}px`, '--eye-rotate': `${eye.angle}deg` } as React.CSSProperties
+function cssEye(eye: AvatarEye, spacing: number, side: -1 | 1, pointer: { x: number; y: number }, scale: number) {
+  const left = (side * spacing / 2 + eye.x) * scale + pointer.x * 6 * scale
+  const top = (eye.y + pointer.y * 5) * scale
+  return { '--eye-offset-x': `${left}px`, '--eye-offset-y': `${top}px`, '--eye-width': `${eye.width * scale}px`, '--eye-height': `${Math.max(2, eye.height * scale)}px`, '--eye-rotate': `${eye.angle}deg` } as React.CSSProperties
 }
 
-export function JarkAvatar({ state = 'idle', label = 'Jark is idle' }: { state?: AvatarState; label?: string }) {
+export type AvatarTint = { body: string; eyes: string }
+
+export function JarkAvatar({ state = 'idle', label = 'Jark is idle', tint, scale = 1 }: { state?: AvatarState; label?: string; tint?: AvatarTint; scale?: number }) {
   const [expressionName, setExpressionName] = useState('neutral')
   const [blink, setBlink] = useState(false)
   const [pointer, setPointer] = useState({ x: 0, y: 0 })
@@ -56,8 +58,8 @@ export function JarkAvatar({ state = 'idle', label = 'Jark is idle' }: { state?:
   }, [animation])
 
   const bodyStyle = useMemo(() => ({
-    '--avatar-body': avatarData.colors.body,
-    '--avatar-eye': avatarData.colors.eyes,
+    '--avatar-body': tint?.body ?? avatarData.colors.body,
+    '--avatar-eye': tint?.eyes ?? avatarData.colors.eyes,
     '--head-x': `${expression.head.x}deg`,
     '--head-y': `${expression.head.y}deg`,
     '--head-z': `${expression.head.z}deg`,
@@ -66,7 +68,7 @@ export function JarkAvatar({ state = 'idle', label = 'Jark is idle' }: { state?:
     '--avatar-height': `${avatarData.body.primary.height}px`,
     '--avatar-depth': `${avatarData.body.primary.depth}px`,
     '--avatar-roundness': String(avatarData.body.primary.roundness),
-  } as React.CSSProperties), [expression])
+  } as React.CSSProperties), [expression, tint?.body, tint?.eyes])
   const trackPointer = (event: React.PointerEvent<HTMLDivElement>) => {
     const bounds = avatarRef.current?.getBoundingClientRect()
     if (!bounds) return
@@ -75,8 +77,8 @@ export function JarkAvatar({ state = 'idle', label = 'Jark is idle' }: { state?:
 
   return <div className="avatar-wrap" ref={avatarRef} onPointerMove={trackPointer} style={bodyStyle} role="img" aria-label={label}>
     <div className="avatar-aura" /><div className="avatar-floor" /><div className="avatar-body"><div className="avatar-head">
-      <i className="avatar-eye" style={cssEye(expression.eyes.left, expression.eyes.spacing, -1, pointer)} data-blinking={blink} />
-      <i className="avatar-eye" style={cssEye(expression.eyes.right, expression.eyes.spacing, 1, pointer)} data-blinking={blink} />
+      <i className="avatar-eye" style={cssEye(expression.eyes.left, expression.eyes.spacing, -1, pointer, scale)} data-blinking={blink} />
+      <i className="avatar-eye" style={cssEye(expression.eyes.right, expression.eyes.spacing, 1, pointer, scale)} data-blinking={blink} />
     </div></div>
   </div>
 }
