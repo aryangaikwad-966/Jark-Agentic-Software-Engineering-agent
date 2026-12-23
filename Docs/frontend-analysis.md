@@ -31,7 +31,7 @@ Frontend scripts are `npm run dev`, `npm run build`, `npm run lint`, and `npm ru
 
 ### Backend relevant to the frontend
 
-The backend is a Java 21, Spring Boot `3.3.2`, Maven modular monolith. It uses Spring MVC, Spring Security/JWT, JPA/Hibernate, Flyway, MySQL, Docker, Spring AI, Qdrant, JavaParser, JGraphT, and MCP. Its test approach is JUnit 5 / Spring Boot Test / Mockito / Testcontainers; quality tooling includes Checkstyle and SpotBugs.
+The backend is a Java 21, Spring Boot `3.3.2`, Maven modular monolith. It uses Spring MVC, Spring Security/JWT, JPA/Hibernate, Flyway, PostgreSQL, Docker, Spring AI, Qdrant, JavaParser, JGraphT, and MCP. Its test approach is JUnit 5 / Spring Boot Test / Mockito / Testcontainers; quality tooling includes Checkstyle and SpotBugs.
 
 ## 2. Structure and naming conventions
 
@@ -105,7 +105,7 @@ There is no `SseEmitter`, reactive `Flux`, `ServerSentEvent`, WebSocket controll
 
 ### Configuration and environment variables
 
-Backend runtime configuration includes `SPRING_PROFILES_ACTIVE`, `JARK_JWT_SECRET`, `JARK_JWT_EXPIRATION_SECONDS`, `JARK_WORKSPACE_DIR`, `JARK_QDRANT_ENABLED`, `JARK_QDRANT_HOST`, `JARK_QDRANT_GRPC_PORT`, `JARK_QDRANT_COLLECTION`, database variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD` in prod), and `JARK_MCP_ENABLED`. Docker Compose additionally reads MySQL variables. There is no frontend `.env` convention, API base URL variable, Vite proxy, or CORS policy.
+Backend runtime configuration includes `SPRING_PROFILES_ACTIVE`, `JARK_JWT_SECRET`, `JARK_JWT_EXPIRATION_SECONDS`, `JARK_WORKSPACE_DIR`, `JARK_QDRANT_ENABLED`, `JARK_QDRANT_HOST`, `JARK_QDRANT_GRPC_PORT`, `JARK_QDRANT_COLLECTION`, database variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD` in prod), and `JARK_MCP_ENABLED`. Docker Compose additionally reads PostgreSQL variables. There is no frontend `.env` convention, API base URL variable, Vite proxy, or CORS policy.
 
 ### What exists versus design requirements
 

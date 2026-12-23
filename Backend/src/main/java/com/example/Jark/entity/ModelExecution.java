@@ -52,7 +52,7 @@ public class ModelExecution {
     @Column(name = "error", columnDefinition = "TEXT")
     private String error;
 
-    @Column(name = "output", columnDefinition = "MEDIUMTEXT")
+    @Column(name = "output", columnDefinition = "TEXT")
     private String output;
 
     @CreationTimestamp

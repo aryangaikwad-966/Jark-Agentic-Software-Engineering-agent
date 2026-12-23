@@ -1,9 +1,9 @@
 spring:
   datasource:
-    url: jdbc:mysql://localhost:3306/jark_db?allowPublicKeyRetrieval=true&useSSL=false
+    url: jdbc:postgresql://localhost:5432/jark_db?stringtype=unspecified
     username: jark_user
     password: jark_pass
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
       ddl-auto: validate

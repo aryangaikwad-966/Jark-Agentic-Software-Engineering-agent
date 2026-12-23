@@ -1,4 +1,4 @@
-# ADR 0006: MySQL as Supporting Infrastructure Only
+# ADR 0006: PostgreSQL as Supporting Infrastructure Only
 
 Status: Accepted
 Date: 2026-12
@@ -10,7 +10,7 @@ plans, approvals, executions, verification results, and evaluation results.
 
 ## Decision
 
-Use MySQL + JPA/Hibernate + Flyway migrations as supporting infrastructure. No Redis, Kafka,
+Use PostgreSQL + JPA/Hibernate + Flyway migrations as supporting infrastructure. No Redis, Kafka,
 Kubernetes, microservices, custom caching, or distributed workflow engines.
 
 ## Consequences

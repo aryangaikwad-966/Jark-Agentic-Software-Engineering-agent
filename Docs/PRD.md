@@ -1448,7 +1448,7 @@ Avoid unnecessary configuration.
 
 ## Database
 
-* MySQL
+* PostgreSQL
 
 ## Execution
 
@@ -1571,7 +1571,7 @@ To protect the one-year scope:
 ❌ Voice as a core engineering dependency
 ❌ Features that exist only for resume keyword collection
 
-**Database Constraint:** MySQL/JPA/Hibernate are supporting infrastructure for Agentic AI state persistence. No complex database optimization, advanced SQL engineering, database sharding, complicated caching architecture, or unnecessary database abstractions.
+**Database Constraint:** PostgreSQL/JPA/Hibernate are supporting infrastructure for Agentic AI state persistence. No complex database optimization, advanced SQL engineering, database sharding, complicated caching architecture, or unnecessary database abstractions.
 
 **MCP Constraint:** MCP is a focused tool interface for interoperability. Do NOT create multiple MCP servers, MCP microservices, dozens of MCP tools, or an MCP ecosystem. Use MCP only where it provides genuine architectural value for tool interoperability. MCP is OPTIONAL (TIER 5) - only implement if time remains after core Agentic AI, RAG, and Verification capabilities are complete.
 

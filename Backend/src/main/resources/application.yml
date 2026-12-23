@@ -17,7 +17,9 @@ management:
 
 # Docker Sandbox Configuration (VXC-170)
 sandbox:
-  image: openjdk:21-slim
+  # Maven + Temurin 21: verification runs `mvn clean verify`, so the sandbox
+  # image must include Maven (plain openjdk images do not).
+  image: ${SANDBOX_IMAGE:maven:3.9-eclipse-temurin-21}
   memory:
     limit: 512m
   cpu:

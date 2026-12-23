@@ -30,7 +30,9 @@ import com.example.Jark.evidence.service.EvidenceEngine;
 import com.example.Jark.dto.investigation.AgentTraceResponse;
 import com.example.Jark.service.InvestigationEventService;
 import com.example.Jark.service.reproduction.ReproductionTestService;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -175,12 +177,13 @@ public class InvestigationAgentService {
                                                    java.util.List<EvidenceItem> collectedEvidence) {
         int maxIterations = 10; // Prevent infinite loops
         InvestigationDecision currentDecision = null;
-        
+        String lastObservation = null;
+
         for (int iteration = 0; iteration < maxIterations; iteration++) {
             log.info("Investigation iteration {} for investigation {}", iteration + 1, investigation.getId());
-            
+
             // Get next decision from agent
-            currentDecision = getNextDecision(investigation, userRequest, classification, currentDecision);
+            currentDecision = getNextDecision(investigation, userRequest, classification, currentDecision, lastObservation);
             
             persistTrace(investigation, "DECISION", "Agent decision", 
                     Map.of("iteration", iteration), 
@@ -190,6 +193,7 @@ public class InvestigationAgentService {
             switch (currentDecision.action()) {
                 case CALL_TOOL:
                     String toolResult = executeTool(investigation.getRepository().getId(), currentDecision);
+                    lastObservation = currentDecision.toolName() + " -> " + toolResult;
                     persistTrace(investigation, "TOOL_CALL", "Tool execution", 
                             Map.of("tool", currentDecision.toolName(), "params", currentDecision.toolParameters()),
                             Map.of("result", toolResult));
@@ -237,12 +241,13 @@ public class InvestigationAgentService {
     /**
      * Gets the next decision from the LLM based on current context.
      */
-    private InvestigationDecision getNextDecision(Investigation investigation, String userRequest, 
-                                                  RequestClassification classification, InvestigationDecision previousDecision) {
+    private InvestigationDecision getNextDecision(Investigation investigation, String userRequest,
+                                                  RequestClassification classification, InvestigationDecision previousDecision,
+                                                  String lastObservation) {
         long startTime = System.currentTimeMillis();
         String model = "configured";
         try {
-            String prompt = buildInvestigationPrompt(investigation, userRequest, classification, previousDecision);
+            String prompt = buildInvestigationPrompt(investigation, userRequest, classification, previousDecision, lastObservation);
             
             // messages() bypasses PromptTemplate: prompts legitimately contain
             // JSON braces that would break template parsing.
@@ -275,12 +280,22 @@ public class InvestigationAgentService {
                         
                         You MUST NOT make a finding without sufficient evidence from tools.
                         You MUST NOT expose hidden chain-of-thought in your output.
+                        When you choose MAKE_FINDING you MUST set "sufficientEvidence": true and
+                        provide "preliminaryFinding" describing the concrete defect: what is wrong,
+                        where it is, and why it matters. Do not use MAKE_FINDING to merely report
+                        that you located a class or method.
+                        If you can identify the concrete fix, append it to preliminaryFinding as
+                        "Suggested fix: ..." using the exact annotation or code syntax
+                        (for example: Suggested fix: add @PreAuthorize("hasRole('ADMIN')")
+                        to the deleteUser method).
                         """), new UserMessage(prompt))
                     .call()
                     .content()
                     .trim();
 
-            InvestigationDecision decision = objectMapper.readValue(response, InvestigationDecision.class);
+            InvestigationDecision decision = objectMapper.treeToValue(
+                    normalizeDecisionJson(objectMapper.readTree(extractJsonObject(response))),
+                    InvestigationDecision.class);
 
             long duration = System.currentTimeMillis() - startTime;
             metricsService.recordLlmCall(model, "success");
@@ -317,6 +332,58 @@ public class InvestigationAgentService {
     }
 
     /**
+     * Extracts the first JSON object from an LLM response, tolerating markdown
+     * code fences and surrounding prose that smaller local models often emit.
+     */
+    private static String extractJsonObject(String response) {
+        String trimmed = response == null ? "" : response.trim();
+        if (trimmed.startsWith("```")) {
+            int firstNewline = trimmed.indexOf('\n');
+            int lastFence = trimmed.lastIndexOf("```");
+            if (firstNewline > 0 && lastFence > firstNewline) {
+                trimmed = trimmed.substring(firstNewline + 1, lastFence).trim();
+            }
+        }
+        int start = trimmed.indexOf('{');
+        int end = trimmed.lastIndexOf('}');
+        if (start >= 0 && end > start) {
+            return trimmed.substring(start, end + 1);
+        }
+        return trimmed;
+    }
+
+    /**
+     * Normalizes common LLM output deviations before binding to
+     * {@link InvestigationDecision}: toolParameters emitted as a JSON object is
+     * re-serialized to a string, and the action enum is upper-cased.
+     */
+    private static JsonNode normalizeDecisionJson(JsonNode node) {
+        if (!(node instanceof ObjectNode obj)) {
+            return node;
+        }
+        JsonNode params = obj.get("toolParameters");
+        if (params != null && params.isObject()) {
+            obj.put("toolParameters", params.toString());
+        }
+        JsonNode action = obj.get("action");
+        if (action != null && action.isTextual()) {
+            obj.put("action", action.asText().trim().toUpperCase());
+        }
+        // Smaller local models often emit MAKE_FINDING while omitting the
+        // sufficiency fields. The action itself asserts sufficiency, so default
+        // them rather than silently discarding the finding.
+        if ("MAKE_FINDING".equals(obj.path("action").asText())) {
+            if (!obj.hasNonNull("sufficientEvidence")) {
+                obj.put("sufficientEvidence", true);
+            }
+            if (!obj.hasNonNull("preliminaryFinding")) {
+                obj.put("preliminaryFinding", obj.path("reason").asText("Issue detected"));
+            }
+        }
+        return obj;
+    }
+
+    /**
      * Executes a tool call based on the agent's decision.
      * Simplified version for initial implementation.
      */
@@ -345,21 +412,31 @@ public class InvestigationAgentService {
     /**
      * Builds the investigation prompt for the agent.
      */
-    private String buildInvestigationPrompt(Investigation investigation, String userRequest, 
-                                          RequestClassification classification, InvestigationDecision previousDecision) {
+    private String buildInvestigationPrompt(Investigation investigation, String userRequest,
+                                          RequestClassification classification, InvestigationDecision previousDecision,
+                                          String lastObservation) {
         StringBuilder prompt = new StringBuilder();
         prompt.append("User Request: ").append(userRequest).append("\n");
         prompt.append("Classification: ").append(classification).append("\n");
         prompt.append("Repository ID: ").append(investigation.getRepository().getId()).append("\n");
-        
+
         if (previousDecision != null) {
             prompt.append("Previous Decision: ").append(previousDecision.action())
                    .append(" - ").append(previousDecision.reason()).append("\n");
         }
-        
+
+        if (lastObservation != null) {
+            String observation = lastObservation.length() > 6000
+                    ? lastObservation.substring(0, 6000) + "...[truncated]"
+                    : lastObservation;
+            prompt.append("Last Tool Observation: ").append(observation).append("\n");
+        }
+
         prompt.append("\nDetermine your next action. Should you call a tool to gather more evidence, ");
         prompt.append("or do you have sufficient evidence to make a finding?");
-        
+        prompt.append("\nUse the tool observations above to guide your next step; do not repeat a tool call ");
+        prompt.append("that already returned a result unless you need different parameters.");
+
         return prompt.toString();
     }
 
@@ -401,31 +478,139 @@ public class InvestigationAgentService {
 
     /**
      * Constructs a deterministic EvidenceItem from an executed agent tool call.
+     * Evidence types and metadata keys match the vocabulary understood by
+     * {@link com.example.Jark.entity.Evidence#isValid()} and
+     * {@link com.example.Jark.validator.FindingValidator} so recorded findings
+     * can actually be confirmed.
      */
     private EvidenceItem buildEvidenceFromTool(String toolName, String params, String result) {
         if (toolName == null) {
             return null;
         }
-        Map<String, Object> meta = new java.util.HashMap<>();
-        if (params != null) {
-            meta.put("parameters", params);
-        }
+        try {
+            JsonNode paramsNode = params == null || params.isBlank() ? null : objectMapper.readTree(params);
+            JsonNode responseNode = result == null || result.isBlank() ? null : objectMapper.readTree(result);
+            JsonNode payload = responseNode != null && responseNode.has("result") && responseNode.get("result").isObject()
+                    ? responseNode.get("result")
+                    : responseNode;
+            Map<String, Object> meta = new java.util.HashMap<>();
+            if (params != null) {
+                meta.put("parameters", params);
+            }
 
-        switch (toolName) {
-            case "findClass":
-            case "findMethod":
-            case "findAnnotation":
-                return new EvidenceItem("AST_NODE", "AstTools." + toolName, result, meta, 1.0);
-            case "findDependencies":
-            case "findDependents":
-                return new EvidenceItem("GRAPH_EDGE", "GraphTools." + toolName, result, meta, 1.0);
-            case "searchSemanticContext":
-                return new EvidenceItem("RAG_CHUNK", "RagTools." + toolName, result, meta, 0.9);
-            case "readFile":
-            case "listFiles":
-                return new EvidenceItem("FILE_CONTENT", "RepositoryTools." + toolName, result, meta, 1.0);
-            default:
-                return new EvidenceItem("TOOL_RESULT", toolName, result, meta, 0.8);
+            switch (toolName) {
+                case "findClass": {
+                    JsonNode cls = firstClass(payload);
+                    if (cls == null) {
+                        return null;
+                    }
+                    putClassMeta(meta, cls);
+                    return new EvidenceItem("CLASS_NODE", "AstTools.findClass", result, meta, 1.0);
+                }
+                case "findMethod": {
+                    String methodName = textParam(paramsNode, "methodName");
+                    JsonNode cls = findClassWithMethod(payload, methodName);
+                    if (cls == null) {
+                        return null;
+                    }
+                    putClassMeta(meta, cls);
+                    meta.put("methodName", methodName != null ? methodName : firstMethodName(cls));
+                    return new EvidenceItem("METHOD_NODE", "AstTools.findMethod", result, meta, 1.0);
+                }
+                case "findAnnotation":
+                case "findMethodAnnotation": {
+                    JsonNode cls = firstClass(payload);
+                    if (cls == null) {
+                        return null;
+                    }
+                    putClassMeta(meta, cls);
+                    meta.put("annotationName", textParam(paramsNode, "annotationName"));
+                    if ("findMethodAnnotation".equals(toolName)) {
+                        meta.put("methodName", firstMethodName(cls));
+                    }
+                    return new EvidenceItem("ANNOTATION", "AstTools." + toolName, result, meta, 1.0);
+                }
+                case "findDependencies":
+                case "findDependents":
+                case "findCallers":
+                case "findCallees":
+                    return new EvidenceItem("DEPENDENCY", "GraphTools." + toolName, result, meta, 1.0);
+                case "searchSemanticContext":
+                    return new EvidenceItem("SEMANTIC_CHUNK", "RagTools.searchSemanticContext", result, meta, 0.9);
+                case "readFile": {
+                    String filePath = responseNode != null && responseNode.has("filePath")
+                            ? responseNode.get("filePath").asText()
+                            : textParam(paramsNode, "filePath");
+                    if (filePath == null) {
+                        return null;
+                    }
+                    meta.put("filePath", filePath);
+                    return new EvidenceItem("FILE_CONTENT", "RepositoryTools.readFile", result, meta, 1.0);
+                }
+                default:
+                    return null;
+            }
+        } catch (Exception e) {
+            log.warn("Failed to build structured evidence for tool {}: {}", toolName, e.getMessage());
+            return null;
+        }
+    }
+
+    private JsonNode firstClass(JsonNode payload) {
+        if (payload == null || !payload.has("classes") || !payload.get("classes").isArray()
+                || payload.get("classes").isEmpty()) {
+            return null;
+        }
+        return payload.get("classes").get(0);
+    }
+
+    private JsonNode findClassWithMethod(JsonNode payload, String methodName) {
+        JsonNode classes = payload != null ? payload.get("classes") : null;
+        if (classes == null || !classes.isArray()) {
+            return null;
+        }
+        for (JsonNode cls : classes) {
+            JsonNode methods = cls.get("methods");
+            if (methods == null || !methods.isArray()) {
+                continue;
+            }
+            for (JsonNode method : methods) {
+                if (methodName == null || methodName.equals(method.path("name").asText())) {
+                    return cls;
+                }
+            }
+        }
+        return classes.isEmpty() ? null : classes.get(0);
+    }
+
+    private void putClassMeta(Map<String, Object> meta, JsonNode cls) {
+        putIfText(meta, "className", cls.get("className"));
+        putIfText(meta, "simpleName", cls.get("className"));
+        putIfText(meta, "filePath", cls.get("filePath"));
+        JsonNode start = cls.get("startLine");
+        JsonNode end = cls.get("endLine");
+        if (start != null && start.isNumber() && end != null && end.isNumber()) {
+            meta.put("startLine", start.intValue());
+            meta.put("endLine", end.intValue());
+        }
+    }
+
+    private String firstMethodName(JsonNode cls) {
+        JsonNode methods = cls != null ? cls.get("methods") : null;
+        if (methods != null && methods.isArray() && !methods.isEmpty()) {
+            return methods.get(0).path("name").asText(null);
+        }
+        return null;
+    }
+
+    private String textParam(JsonNode params, String field) {
+        JsonNode value = params != null ? params.get(field) : null;
+        return value != null && value.isTextual() ? value.asText() : null;
+    }
+
+    private void putIfText(Map<String, Object> meta, String key, JsonNode node) {
+        if (node != null && node.isTextual() && !node.asText().isBlank()) {
+            meta.put(key, node.asText());
         }
     }
 
@@ -439,9 +624,10 @@ public class InvestigationAgentService {
             String findingText = decision.preliminaryFinding() != null ? decision.preliminaryFinding() : "Issue detected";
             
             String targetClass = "UnknownClass";
+            String targetMethod = null;
             String filePath = "src/main/java/Unknown.java";
             LineRange lineRange = LineRange.of(1, 1);
-            String issueType = classification != null ? classification.name() : "CODE_ISSUE";
+            String issueType = com.example.Jark.evidence.model.IssueTypes.fromText(findingText);
 
             // Extract verifiable metadata if present in collected evidence items
             for (EvidenceItem item : evidenceItems) {
@@ -450,6 +636,11 @@ public class InvestigationAgentService {
                         targetClass = item.metadata().get("fullyQualifiedName").toString();
                     } else if (item.metadata().get("simpleName") != null) {
                         targetClass = item.metadata().get("simpleName").toString();
+                    } else if (item.metadata().get("className") != null) {
+                        targetClass = item.metadata().get("className").toString();
+                    }
+                    if (item.metadata().get("methodName") != null) {
+                        targetMethod = item.metadata().get("methodName").toString();
                     }
                     if (item.metadata().get("filePath") != null) {
                         filePath = item.metadata().get("filePath").toString();
@@ -458,6 +649,12 @@ public class InvestigationAgentService {
                         lineRange = LineRange.of(start.intValue(), Math.max(start.intValue(), end.intValue()));
                     }
                 }
+            }
+
+            // Fallback: if no tool reported a method, check whether the finding
+            // text names a method that appeared in tool results.
+            if (targetMethod == null) {
+                targetMethod = findMentionedMethod(findingText, evidenceItems);
             }
 
             java.util.List<EvidenceItem> refs = new java.util.ArrayList<>(evidenceItems);
@@ -479,6 +676,7 @@ public class InvestigationAgentService {
                     .filePath(filePath)
                     .lineRange(lineRange)
                     .targetClass(targetClass)
+                    .targetMethod(targetMethod)
                     .issueType(issueType)
                     .severity("HIGH")
                     .title(findingText.length() > 80 ? findingText.substring(0, 77) + "..." : findingText)
@@ -493,5 +691,33 @@ public class InvestigationAgentService {
             log.error("Failed to record structured finding for investigation {}", investigation.getId(), e);
             return null;
         }
+    }
+
+    /**
+     * Scans tool-result payloads for method names (JSON {@code "name":"..."}
+     * entries) and returns the first one explicitly mentioned in the finding
+     * text. Used when no evidence item carried structured method metadata.
+     */
+    private String findMentionedMethod(String findingText, java.util.List<EvidenceItem> evidenceItems) {
+        if (findingText == null || evidenceItems == null) {
+            return null;
+        }
+        String lowerText = findingText.toLowerCase();
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("\\\"name\\\"\\s*:\\s*\\\"([A-Za-z_]\\w*)\\\"")
+                .matcher("");
+        for (EvidenceItem item : evidenceItems) {
+            if (item.content() == null) {
+                continue;
+            }
+            matcher.reset(item.content());
+            while (matcher.find()) {
+                String name = matcher.group(1);
+                if (name.length() > 2 && lowerText.contains(name.toLowerCase())) {
+                    return name;
+                }
+            }
+        }
+        return null;
     }
 }

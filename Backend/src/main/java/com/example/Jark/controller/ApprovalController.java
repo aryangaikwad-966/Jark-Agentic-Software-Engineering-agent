@@ -1,6 +1,7 @@
 package com.example.Jark.controller;
 
 import com.example.Jark.dto.ApiResponse;
+import com.example.Jark.dto.approval.ApprovalResponse;
 import com.example.Jark.entity.Approval;
 import com.example.Jark.entity.Investigation;
 import com.example.Jark.repository.ApprovalRepository;
@@ -45,7 +46,7 @@ public class ApprovalController {
      * @return the created Approval
      */
     @PostMapping("/approve")
-    public ResponseEntity<ApiResponse<Approval>> approvePlan(
+    public ResponseEntity<ApiResponse<ApprovalResponse>> approvePlan(
             @RequestParam Long planId,
             @RequestParam(required = false) String comments,
             @RequestParam(required = false) String repositoryContext,
@@ -60,7 +61,7 @@ public class ApprovalController {
         
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(ApiResponse.success("Plan approved successfully", approval));
+                .body(ApiResponse.success("Plan approved successfully", ApprovalResponse.from(approval)));
     }
 
     /**
@@ -71,7 +72,7 @@ public class ApprovalController {
      * @return the created Approval
      */
     @PostMapping("/reject")
-    public ResponseEntity<ApiResponse<Approval>> rejectPlan(
+    public ResponseEntity<ApiResponse<ApprovalResponse>> rejectPlan(
             @RequestParam Long planId,
             @RequestParam(required = false) String comments,
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
@@ -83,7 +84,7 @@ public class ApprovalController {
         
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(ApiResponse.success("Plan rejected successfully", approval));
+                .body(ApiResponse.success("Plan rejected successfully", ApprovalResponse.from(approval)));
     }
 
     /**
@@ -93,13 +94,13 @@ public class ApprovalController {
      * @return list of approvals
      */
     @GetMapping("/plan/{planId}")
-    public ResponseEntity<ApiResponse<List<Approval>>> getApprovalsForPlan(
+    public ResponseEntity<ApiResponse<List<ApprovalResponse>>> getApprovalsForPlan(
             @PathVariable Long planId,
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
         requirePlanOwner(planId, authenticatedUser);
         log.info("GET /api/v1/approvals/plan/{}", planId);
         
-        List<Approval> approvals = approvalService.getApprovalsForPlan(planId);
+        List<ApprovalResponse> approvals = approvalService.getApprovalsForPlan(planId).stream().map(ApprovalResponse::from).toList();
         return ResponseEntity.ok(ApiResponse.success(approvals));
     }
 
@@ -110,13 +111,13 @@ public class ApprovalController {
      * @return list of approved approvals
      */
     @GetMapping("/plan/{planId}/approved")
-    public ResponseEntity<ApiResponse<List<Approval>>> getApprovedApprovalsForPlan(
+    public ResponseEntity<ApiResponse<List<ApprovalResponse>>> getApprovedApprovalsForPlan(
             @PathVariable Long planId,
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
         requirePlanOwner(planId, authenticatedUser);
         log.info("GET /api/v1/approvals/plan/{}/approved", planId);
         
-        List<Approval> approvals = approvalService.getApprovedApprovalsForPlan(planId);
+        List<ApprovalResponse> approvals = approvalService.getApprovedApprovalsForPlan(planId).stream().map(ApprovalResponse::from).toList();
         return ResponseEntity.ok(ApiResponse.success(approvals));
     }
 
@@ -144,13 +145,13 @@ public class ApprovalController {
      * @return list of approvals
      */
     @GetMapping("/user/{userId}")
-    public ResponseEntity<ApiResponse<List<Approval>>> getApprovalsForUser(
+    public ResponseEntity<ApiResponse<List<ApprovalResponse>>> getApprovalsForUser(
             @PathVariable Long userId,
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
         requireAuthenticatedUser(userId, authenticatedUser);
         log.info("GET /api/v1/approvals/user/{}", userId);
         
-        List<Approval> approvals = approvalService.getApprovalsForUser(userId);
+        List<ApprovalResponse> approvals = approvalService.getApprovalsForUser(userId).stream().map(ApprovalResponse::from).toList();
         return ResponseEntity.ok(ApiResponse.success(approvals));
     }
 
@@ -161,13 +162,13 @@ public class ApprovalController {
      * @return list of approved approvals
      */
     @GetMapping("/investigation/{investigationId}/approved")
-    public ResponseEntity<ApiResponse<List<Approval>>> getApprovedApprovalsForInvestigation(
+    public ResponseEntity<ApiResponse<List<ApprovalResponse>>> getApprovedApprovalsForInvestigation(
             @PathVariable Long investigationId,
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
         requireInvestigationOwner(investigationId, authenticatedUser);
         log.info("GET /api/v1/approvals/investigation/{}/approved", investigationId);
         
-        List<Approval> approvals = approvalService.getApprovedApprovalsForInvestigation(investigationId);
+        List<ApprovalResponse> approvals = approvalService.getApprovedApprovalsForInvestigation(investigationId).stream().map(ApprovalResponse::from).toList();
         return ResponseEntity.ok(ApiResponse.success(approvals));
     }
 

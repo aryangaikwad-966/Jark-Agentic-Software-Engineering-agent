@@ -203,7 +203,7 @@ public class HypothesisFindingService {
 
         String description = rootCause != null ? rootCause : "Issue identified by multi-model investigation";
         String title = description.length() > 80 ? description.substring(0, 77) + "..." : description;
-        String issueType = classification != null ? classification.name() : "CODE_ISSUE";
+        String issueType = com.example.Jark.evidence.model.IssueTypes.fromText(description);
 
         StructuredFinding structuredFinding = StructuredFinding.builder()
                 .repositoryId(repoId)

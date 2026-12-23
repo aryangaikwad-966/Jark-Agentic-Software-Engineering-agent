@@ -43,7 +43,7 @@ Repository → Repository Intelligence (AST + Dependency Graph + Repository Inde
 - **Planning:** Engineering planning, human approval
 
 **TIER 4 — SUPPORTING PRODUCT INFRASTRUCTURE**
-- **Database:** MySQL for application state (repositories, investigations, agent traces, model executions, hypotheses, challenges, evidence, reproduction tests, findings, plans, approvals, executions, verification results, evaluation results) - treated as supporting infrastructure, NOT a major project focus
+- **Database:** PostgreSQL for application state (repositories, investigations, agent traces, model executions, hypotheses, challenges, evidence, reproduction tests, findings, plans, approvals, executions, verification results, evaluation results) - treated as supporting infrastructure, NOT a major project focus
 - **Security:** Spring Security, authentication/authorization, repository isolation, path traversal protection, secret filtering, prompt-injection defenses, unsafe command protection
 - **Frontend:** React + TypeScript, SSE for agent status streaming, IDE-style live remediation view (parsed unified-diff explorer + live event console), multi-model analysis panel, reproduction-test panel, animated Jark avatar
 - **CI/CD:** Git, GitHub, GitHub Actions, Pull Requests, branch protection, automated quality gates
@@ -91,7 +91,7 @@ source setup-env.sh
    ```bash
    docker-compose up -d
    ```
-   This starts the MySQL (port 3306) and Qdrant (port 6333) containers.
+   This starts the PostgreSQL (port 5432) and Qdrant (port 6333) containers.
 
 ### Backend Development
 1. Navigate to `Backend/`
@@ -330,7 +330,7 @@ numbers (dataset + methodology exist; no numbers fabricated).
 **EXCLUDED TECHNOLOGIES:**
 - Redis, Kafka, Kubernetes, Microservices, Distributed service architecture, Complex caching, Complex messaging infrastructure, Custom distributed workflow engines, Huge MCP ecosystem, Multi-agent swarm architecture, Foundation-model training, Custom LLM, Generic multi-language support, Full IDE replacement, Unlimited autonomous coding, Complex voice infrastructure, Arbitrary feature generation
 
-**Database Constraint:** MySQL/JPA/Hibernate are supporting infrastructure for Agentic AI state persistence. No complex database optimization, advanced SQL engineering, database sharding, complicated caching architecture, or unnecessary database abstractions.
+**Database Constraint:** PostgreSQL/JPA/Hibernate are supporting infrastructure for Agentic AI state persistence. No complex database optimization, advanced SQL engineering, database sharding, complicated caching architecture, or unnecessary database abstractions.
 
 **MCP Constraint:** MCP is a focused tool interface for interoperability. Do NOT create multiple MCP servers, MCP microservices, dozens of MCP tools, or an MCP ecosystem. Use MCP only where it provides genuine architectural value for tool interoperability.
 
