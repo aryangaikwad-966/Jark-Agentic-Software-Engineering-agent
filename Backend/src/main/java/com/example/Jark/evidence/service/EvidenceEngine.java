@@ -66,6 +66,15 @@ public class EvidenceEngine {
         finding.setDescription(structuredFinding.description() != null ? structuredFinding.description() : "");
         finding.setValidationStatus(structuredFinding.validationStatus());
         finding.setExplanation(structuredFinding.description()); // Use description as explanation for now
+        // Surface an explicit remediation hint when the agent provided one, so
+        // plan generation can emit deterministic operations from it.
+        String description = structuredFinding.description();
+        if (description != null) {
+            int hint = description.toLowerCase().indexOf("suggested fix:");
+            if (hint >= 0) {
+                finding.setSuggestedRemediation(description.substring(hint + "suggested fix:".length()).trim());
+            }
+        }
 
         try {
             // Complete structured finding schema JSON stored in metadata
@@ -103,6 +112,13 @@ public class EvidenceEngine {
         setEvidenceMetadataJson(evidence, item);
 
         evidenceRepository.save(evidence);
+        // Keep the bidirectional association in sync: FindingValidator reads
+        // finding.getEvidence() within the same persistence context, and a
+        // collection that was initialized before this insert would otherwise
+        // stay empty.
+        if (finding.getEvidence() != null && !finding.getEvidence().contains(evidence)) {
+            finding.getEvidence().add(evidence);
+        }
     }
 
     private void saveEvidenceReferences(Finding savedFinding, StructuredFinding structuredFinding) {

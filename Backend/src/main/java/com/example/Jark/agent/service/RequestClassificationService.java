@@ -34,7 +34,9 @@ public class RequestClassificationService {
         
         try {
             // messages() bypasses PromptTemplate: user text may contain braces.
-            String classification = chatClient.prompt()
+            // Local models often wrap the label in prose or code fences; extract
+            // the first known classification token instead of requiring exact output.
+            String raw = chatClient.prompt()
                     .messages(new SystemMessage("""
                         You are a request classifier for Jark, a Java/Spring repository intelligence system.
                         
@@ -51,8 +53,8 @@ public class RequestClassificationService {
                     .content()
                     .trim()
                     .toUpperCase();
-            
-            RequestClassification result = RequestClassification.valueOf(classification);
+
+            RequestClassification result = RequestClassification.valueOf(extractClassificationToken(raw));
             log.info("Request classified as: {}", result);
             return result;
             
@@ -61,6 +63,23 @@ public class RequestClassificationService {
             // Default to investigation if classification fails
             return RequestClassification.INVESTIGATE;
         }
+    }
+
+    /**
+     * Finds the first known classification token in the model output.
+     * Checks the longest names first so INVESTIGATE_AND_REMEDIATE wins over INVESTIGATE.
+     */
+    private static String extractClassificationToken(String raw) {
+        for (RequestClassification c : new RequestClassification[]{
+                RequestClassification.INVESTIGATE_AND_REMEDIATE,
+                RequestClassification.OUT_OF_SCOPE,
+                RequestClassification.REMEDIATE,
+                RequestClassification.INVESTIGATE}) {
+            if (raw.contains(c.name())) {
+                return c.name();
+            }
+        }
+        return raw;
     }
 
     /**

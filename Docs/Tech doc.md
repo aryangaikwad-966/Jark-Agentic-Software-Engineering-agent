@@ -137,7 +137,7 @@ The most important engineering rule:
             │
        ┌────┴──────────┐
        ▼               ▼
-     MySQL            Qdrant
+     PostgreSQL            Qdrant
   Application       Vector Store
       State
 ```
@@ -164,7 +164,7 @@ The most important engineering rule:
 - **Planning:** Engineering planning, human approval
 
 **TIER 4 — SUPPORTING PRODUCT INFRASTRUCTURE**
-- **Database:** MySQL for application state (repositories, investigations, agent traces, findings, evidence, plans, approvals, executions, verification results, evaluation results) - treated as supporting infrastructure, NOT a major project focus
+- **Database:** PostgreSQL for application state (repositories, investigations, agent traces, findings, evidence, plans, approvals, executions, verification results, evaluation results) - treated as supporting infrastructure, NOT a major project focus
 - **Security:** Spring Security, authentication/authorization, repository isolation, path traversal protection, secret filtering, prompt-injection defenses, unsafe command protection
 - **Frontend:** React with SSE for agent status streaming
 - **CI/CD:** Git, GitHub, GitHub Actions, Pull Requests, branch protection, automated quality gates
@@ -217,7 +217,7 @@ The most important engineering rule:
 
 ## 4.4 Persistence
 
-**MySQL** is the primary application database, treated as supporting infrastructure for Agentic AI state persistence. No complex database optimization, advanced SQL engineering, database sharding, complicated caching architecture, or unnecessary database abstractions.
+**PostgreSQL** is the primary application database, treated as supporting infrastructure for Agentic AI state persistence. No complex database optimization, advanced SQL engineering, database sharding, complicated caching architecture, or unnecessary database abstractions.
 
 It stores:
 
@@ -721,7 +721,7 @@ AST
 +
 Dependency Graph
 +
-MySQL Application State
+PostgreSQL Application State
 ```
 
 ---
@@ -1921,7 +1921,7 @@ Test the complete backend interaction:
 ```text
 Spring Boot
      ↓
-MySQL
+PostgreSQL
      ↓
 Qdrant
      ↓
@@ -2068,7 +2068,7 @@ Recommended:
 
 ```text
 Docker Compose
-├── MySQL
+├── PostgreSQL
 ├── Qdrant
 └── Optional Local LLM
 ```

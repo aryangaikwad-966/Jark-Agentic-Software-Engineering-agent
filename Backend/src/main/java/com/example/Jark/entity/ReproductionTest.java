@@ -74,7 +74,7 @@ public class ReproductionTest {
     @Column(name = "expected_behavior", columnDefinition = "TEXT")
     private String expectedBehavior;
 
-    @Column(name = "test_source", columnDefinition = "MEDIUMTEXT")
+    @Column(name = "test_source", columnDefinition = "TEXT")
     private String testSource;
 
     @Column(name = "outcome", length = 40)
@@ -83,7 +83,7 @@ public class ReproductionTest {
     @Column(name = "failure_analysis", columnDefinition = "TEXT")
     private String failureAnalysis;
 
-    @Column(name = "command_output", columnDefinition = "MEDIUMTEXT")
+    @Column(name = "command_output", columnDefinition = "TEXT")
     private String commandOutput;
 
     @Column(name = "exit_code")

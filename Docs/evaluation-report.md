@@ -32,7 +32,7 @@ non-matching finding; FN when it fails or produces nothing.
 
 ```bash
 cd Backend
-# Agent benchmark (requires MySQL via Testcontainers, Ollama LLM, indexed fixture repo)
+# Agent benchmark (requires PostgreSQL via Testcontainers, Ollama LLM, indexed fixture repo)
 ./mvnw test -Dtest=AgentBenchmarkIntegrationTest -Dspring.profiles.active=test
 
 # Retrieval benchmark + ablation (CI job: rag-evaluation)
@@ -88,7 +88,7 @@ by the same repository-ownership checks as the rest of the API.
 
 | Dependency | Needed for |
 | --- | --- |
-| Docker | Testcontainers MySQL (test profile), remediation sandbox execution |
+| Docker | Testcontainers PostgreSQL (test profile), remediation sandbox execution |
 | Ollama (local LLM) | Investigation agent decisions |
 | Qdrant (optional) | Semantic retrieval leg of RAG |
 | Fixture repositories | `Backend/src/test/resources/fixtures/security-bug-repo` and demo repos |

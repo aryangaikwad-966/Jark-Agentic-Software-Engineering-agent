@@ -112,10 +112,15 @@ public class ExecutionSandboxService {
                 .withReadonlyRootfs(false)
                 .withBinds(bind);
 
-        // Create container config
+        // Create container config. The image's own entrypoint/CMD may exit
+        // immediately (e.g. the Maven image defaults to `mvn` with no goals),
+        // which would stop the container before any exec could run — replace
+        // it with a keep-alive shell; all work happens via exec.
         com.github.dockerjava.api.command.CreateContainerCmd cmd = dockerClient.createContainerCmd(defaultImage)
                 .withHostConfig(hostConfig)
                 .withWorkingDir("/workspace")
+                .withEntrypoint("sh")
+                .withCmd("-c", "sleep " + (timeoutSeconds + 300))
                 .withTty(true)
                 .withAttachStdin(true)
                 .withAttachStdout(true)

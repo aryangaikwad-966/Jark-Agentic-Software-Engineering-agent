@@ -55,17 +55,16 @@ jobs:
         working-directory: Backend
 
     services:
-      mysql:
-        image: mysql:8.0
+      postgres:
+        image: postgres:16-alpine
         env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: jark_test_db
-          MYSQL_USER: jark_user
-          MYSQL_PASSWORD: jark_pass
+          POSTGRES_DB: jark_test_db
+          POSTGRES_USER: jark_user
+          POSTGRES_PASSWORD: jark_pass
         ports:
-          - 3306:3306
+          - 5432:5432
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-cmd="pg_isready -U jark_user -d jark_test_db"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=5
@@ -84,8 +83,8 @@ jobs:
       - name: Run integration tests
         run: ./mvnw verify -Dapi.version=1.44 -Dspring.profiles.active=test --batch-mode --no-transfer-progress
         env:
-          SPRING_DATASOURCE_URL: jdbc:mysql://localhost:3306/jark_test_db?allowPublicKeyRetrieval=true&useSSL=false
-          SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/jark_test_db?stringtype=unspecified
+          SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
           SPRING_DATASOURCE_USERNAME: jark_user
           SPRING_DATASOURCE_PASSWORD: jark_pass
 

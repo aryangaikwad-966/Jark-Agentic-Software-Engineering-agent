@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,6 +54,7 @@ public class RepairLoopService {
     private final ChatClient chatClient;
     private final RollbackService rollbackService;
 
+    @Autowired
     public RepairLoopService(
             VerificationResultRepository verificationResultRepository,
             RemediationRepository remediationRepository,

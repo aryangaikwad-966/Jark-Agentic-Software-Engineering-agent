@@ -2,7 +2,7 @@ spring:
   main:
     allow-bean-definition-overriding: true
   datasource:
-    url: jdbc:tc:mysql:8.0:///test_db
+    url: jdbc:tc:postgresql:16:///test_db?stringtype=unspecified
     driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
   jpa:
     hibernate:

@@ -108,8 +108,11 @@ public class VerificationService {
         long startTime = System.currentTimeMillis();
 
         try {
+            // Verification runs the project's own build lifecycle. Static
+            // analysis goals are not appended: projects that do not declare
+            // checkstyle/spotbugs would be checked against tool defaults.
             String output = sandboxService.executeCommand(containerId, "sh", "-c",
-                    "mvn clean verify && mvn checkstyle:check spotbugs:check");
+                    "mvn clean verify");
             
             result.setStdout(output);
             result.setExitCode(0);

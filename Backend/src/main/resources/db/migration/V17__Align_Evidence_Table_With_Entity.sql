@@ -1,12 +1,15 @@
 UPDATE evidence
 SET source = 'UNKNOWN'
-WHERE source IS NULL OR TRIM(source) = '';
+WHERE source IS NULL OR btrim(source) = '';
+
+ALTER TABLE evidence RENAME COLUMN source TO evidence_source;
+ALTER TABLE evidence ALTER COLUMN evidence_source TYPE VARCHAR(50);
+ALTER TABLE evidence ALTER COLUMN evidence_source SET NOT NULL;
+ALTER TABLE evidence ALTER COLUMN confidence_score TYPE DOUBLE PRECISION;
 
 ALTER TABLE evidence
-    CHANGE COLUMN source evidence_source VARCHAR(50) NOT NULL,
-    CHANGE COLUMN confidence_score confidence DOUBLE,
-    ADD COLUMN file_path VARCHAR(500) NULL AFTER evidence_type,
-    ADD COLUMN line_range VARCHAR(50) NULL AFTER file_path,
-    ADD COLUMN class_name VARCHAR(255) NULL AFTER line_range,
-    ADD COLUMN method_name VARCHAR(255) NULL AFTER class_name,
-    ADD COLUMN annotation_name VARCHAR(255) NULL AFTER method_name;
+    ADD COLUMN file_path VARCHAR(500) NULL,
+    ADD COLUMN line_range VARCHAR(50) NULL,
+    ADD COLUMN class_name VARCHAR(255) NULL,
+    ADD COLUMN method_name VARCHAR(255) NULL,
+    ADD COLUMN annotation_name VARCHAR(255) NULL;

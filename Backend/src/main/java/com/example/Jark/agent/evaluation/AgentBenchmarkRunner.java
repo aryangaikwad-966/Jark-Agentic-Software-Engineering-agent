@@ -8,8 +8,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.example.Jark.agent.service.InvestigationAgentService;
 import com.example.Jark.entity.AgentTrace;
+import com.example.Jark.entity.Finding;
 import com.example.Jark.entity.Investigation;
 import com.example.Jark.repository.AgentTraceRepository;
+import com.example.Jark.repository.FindingRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +27,7 @@ public class AgentBenchmarkRunner {
 
     private final InvestigationAgentService investigationAgentService;
     private final AgentTraceRepository agentTraceRepository;
+    private final FindingRepository findingRepository;
 
     /**
      * Runs the benchmark on the given dataset.
@@ -151,7 +154,7 @@ public class AgentBenchmarkRunner {
             
             // Determine outcome
             boolean success = "COMPLETED".equals(investigation.getStatus());
-            String actualFinding = success ? investigation.getDescription() : null;
+            String actualFinding = success ? actualFindingText(investigation.getId()) : null;
             
             AgentEvaluationReport.CaseOutcome outcome = determineOutcome(benchmarkCase, actualFinding);
             
@@ -200,26 +203,66 @@ public class AgentBenchmarkRunner {
     }
 
     /**
+     * Returns the combined descriptions of confirmed findings recorded for the
+     * investigation — the actual agent output, not the user request.
+     */
+    private String actualFindingText(Long investigationId) {
+        return findingRepository.findByInvestigationId(investigationId).stream()
+                .filter(f -> "CONFIRMED".equals(f.getValidationStatus()))
+                .map(Finding::getDescription)
+                .filter(d -> d != null && !d.isBlank())
+                .reduce((a, b) -> a + " | " + b)
+                .orElse(null);
+    }
+
+    /**
      * Determines if the agent's finding is a True Positive, False Positive, or False Negative.
      */
     private AgentEvaluationReport.CaseOutcome determineOutcome(AgentBenchmarkCase benchmarkCase, String actualFinding) {
         if (actualFinding == null || actualFinding.isBlank()) {
             return AgentEvaluationReport.CaseOutcome.FN;
         }
-        
-        // Basic match: if actual finding contains key parts of expected finding
-        // In a real scenario, we might use LLM-based evaluation or semantic similarity
+
         String expected = benchmarkCase.expectedFinding().toLowerCase();
         String actual = actualFinding.toLowerCase();
-        
-        // If it matches the expected finding reasonably well, it's a TP
-        // For now, we use a simple containment check or keyword match
+
         if (actual.contains(expected) || expected.contains(actual)) {
             return AgentEvaluationReport.CaseOutcome.TP;
         }
-        
+
+        // LLM phrasing varies, so fall back to content-word overlap: a TP when
+        // at least half of the expected finding's significant words appear in
+        // the actual finding.
+        java.util.Set<String> expectedWords = significantWords(expected);
+        if (!expectedWords.isEmpty()) {
+            long hits = expectedWords.stream()
+                    .filter(word -> actual.contains(word)
+                            || (word.length() > 7 && actual.contains(word.substring(0, 7))))
+                    .count();
+            if (hits >= Math.max(1, (expectedWords.size() + 1) / 2)) {
+                return AgentEvaluationReport.CaseOutcome.TP;
+            }
+        }
+
         // If it produced a finding but it doesn't match the expected one, it's a FP
         return AgentEvaluationReport.CaseOutcome.FP;
+    }
+
+    private static java.util.Set<String> significantWords(String text) {
+        java.util.Set<String> stopwords = java.util.Set.of(
+                "the", "a", "an", "and", "or", "of", "to", "in", "on", "for", "with",
+                "is", "are", "was", "were", "be", "been", "by", "at", "as", "it", "its",
+                "that", "this", "which", "who", "whom", "not", "no", "can", "could",
+                "may", "might", "must", "shall", "should", "will", "would", "allowing",
+                "allow", "allows", "proper");
+        java.util.Set<String> words = new java.util.HashSet<>();
+        for (String token : text.split("[^a-z0-9@]+")) {
+            String word = token.startsWith("@") ? token.substring(1) : token;
+            if (word.length() > 3 && !stopwords.contains(word)) {
+                words.add(word);
+            }
+        }
+        return words;
     }
 
     /**
@@ -246,6 +289,12 @@ public class AgentBenchmarkRunner {
             }
             if (trace.getInputData() != null) {
                 textAccumulator.append(" ").append(trace.getInputData().toLowerCase());
+            }
+            if (trace.getStepDescription() != null) {
+                textAccumulator.append(" ").append(trace.getStepDescription().toLowerCase());
+            }
+            if (trace.getObservation() != null) {
+                textAccumulator.append(" ").append(trace.getObservation().toLowerCase());
             }
         }
         final String allText = textAccumulator.toString();

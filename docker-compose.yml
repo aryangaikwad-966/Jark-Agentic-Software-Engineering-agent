@@ -1,19 +1,17 @@
-version: '3.8'
 services:
-  mysql:
-    image: mysql:8.0
-    container_name: jark-mysql
+  postgres:
+    image: postgres:16-alpine
+    container_name: jark-postgres
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-jark_db}
-      MYSQL_USER: ${MYSQL_USER:-jark_user}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-jark_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-jark_db}
+      POSTGRES_USER: ${POSTGRES_USER:-jark_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jark_pass}
     ports:
-      - "3306:3306"
+      - "5432:5432"
     volumes:
-      - jark-mysql-data:/var/lib/mysql
+      - jark-postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       timeout: 20s
       retries: 10
     restart: unless-stopped
@@ -29,5 +27,5 @@ services:
     restart: unless-stopped
 
 volumes:
-  jark-mysql-data:
+  jark-postgres-data:
   jark-qdrant-data:
