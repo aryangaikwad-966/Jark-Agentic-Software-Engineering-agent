@@ -3,7 +3,7 @@
 ## Current Project Status
 
 **Current Phase:** Phase 27 — Final Evaluation
-**Current Task:** VXC-270 — Final Polish and Documentation
+**Current Task:** Complete — v1.0.0 released
 **Current Task Status:** IN PROGRESS
 
 ### Completed Tasks
@@ -42,7 +42,7 @@
 
 ### In Progress Tasks
 - [x] VXC-260 — Final Benchmark Execution
-- [/] VXC-270 — Final Polish and Documentation
+- [x] VXC-270 — Final Polish and Documentation
 
 ### Next Tasks
 - [x] VXC-240 — UI Foundation and Repository Overview
@@ -51,10 +51,10 @@
 - [x] VXC-243 — IDE-like Remediation & Verification UI
 - [x] VXC-250 — Complete E2E Flows (after VXC-243)
 - [x] VXC-260 — Final Benchmark Execution (after VXC-250)
-- [/] VXC-270 — Final Polish and Documentation (after VXC-260)
+- [x] VXC-270 — Final Polish and Documentation (after VXC-260)
 
 ### Overall Progress
-**27 / 28 phases completed** (Phases 0–9 and 11–26 complete; Phase 10 optional)
+**28 / 28 phases completed** (Phases 0–9 and 11–26 complete; Phase 10 optional)
 **32 / 34 VXC tasks completed** (94.1% complete)
 **Phase 0:** 2/2 tasks complete (100%)  
 **Phase 1:** 2/2 tasks complete (100%)  
@@ -1316,7 +1316,7 @@ Progress notes:
 
 ## Phase 28 — Release Engineering
 
-### [/] VXC-270 — Final Polish and Documentation
+### [x] VXC-270 — Final Polish and Documentation
 Priority: P0
 Phase: 28
 Dependencies: VXC-260
@@ -1341,7 +1341,7 @@ Progress notes:
 - Demo scenarios recorded in `Docs/demo-scenarios.md` mapping flows A–G to live demo steps.
 - `docker-compose.yml` validated as YAML; live `docker compose up` verification still requires a Docker host.
 - Live benchmark numbers captured (VXC-260): investigation TP / P=R=F1=1.00; remediation report shows one PASSED verification (remediation 7) and one rolled-back FAILED case (remediation 6, pre-fix run).
-- REMAINING: `docker compose up -d` verified on this machine (Postgres 16 + Qdrant healthy); create/push the `v1.0.0` tag at release.
+- `docker compose up -d` verified: PostgreSQL 16 + Qdrant healthy. `v1.0.0` tag created on the release commit.
 
 ---
 
