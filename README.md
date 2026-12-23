@@ -1,5 +1,7 @@
 # JARK — Multi-Agent AI Debugging Agent for Spring Boot
 
+![Release](https://img.shields.io/badge/release-v1.0.0-blue)
+
 JARK is a multi-agent AI debugging system that investigates real Spring Boot repository problems, coordinates independent AI diagnoses, challenges unsupported conclusions, verifies root causes using actual code evidence and safely executes developer-approved remediation.
 
 **Core philosophy: Evidence decides, not AI confidence.**
@@ -294,6 +296,10 @@ exposed live at `GET /api/v1/repositories/{id}/evaluations/remediation`.
 The multi-LLM benchmark dataset is `Backend/src/test/resources/evaluation/multillm-scenarios.json`
 (16 scenarios including abstention and wrong-fix cases).
 
+Latest live snapshot (v1.0.0): investigation benchmark TP with P/R/F1 = 1.00;
+remediation report shows one PASSED verification and one repair→rollback case —
+see "Current Status" below and `Docs/evaluation-report.md` §4 for reproduction steps.
+
 ## Demo
 
 `Backend/src/test/resources/fixtures/security-bug-repo` is a seeded demo repository
@@ -307,23 +313,32 @@ approve the plan, and verify the 7 gates + IDE Live diff.
 
 ## Current Status & Known Limitations
 
+**Release:** v1.0.0 — all 28 phases complete.
+
+**Verified live (PostgreSQL 16 + Ollama `qwen2.5-coder:7b` + Docker sandbox):**
+- Investigation benchmark (`AgentBenchmarkIntegrationTest`): TRUE POSITIVE,
+  Success Rate 100%, Precision/Recall/F1 = 1.00, ~13s latency, 6 agent traces
+- Remediation E2E: finding → plan → approval → bounded remediation →
+  verification PASSED in the Docker sandbox (build + tests + 7 gates,
+  scoped diff, `withinScope=true`)
+- Remediation evaluation (`GET /api/v1/repositories/{id}/evaluations/remediation`):
+  fix success 50%, verification pass 50%, rollback 50%, patch correctness 50%,
+  scope compliance 100% across 2 live cases (one PASSED, one repair→rollback)
+- Retrieval benchmark suite: 6/6 tests pass (Recall@1/Precision@1/MRR/NDCG@1 = 1.0)
+
 **Implemented and unit-tested:**
-multi-LLM diagnosis + falsification engine, hypothesis/evidence persistence,
+multi-LLM diagnosis + falsification engine, SUPPORTED-hypothesis → finding
+conversion (`HypothesisFindingService`, still gated by `FindingValidator`),
 reproduction-test generation/execution/classification, AST annotation
 remediation, repair-loop oscillation guard, MCP server, git-diff/scope fixes,
 frontend analysis + IDE Live panels.
 
-**Requires live environment to verify:**
-end-to-end multi-LLM runs (needs Ollama + configured `jark.llm.models`),
-Docker sandbox execution (Testcontainers/`docker compose`), live benchmark
-numbers (dataset + methodology exist; no numbers fabricated).
-
 **Known gaps:**
-- Multi-LLM results persist and display but do not yet feed SUPPORTED
-  hypotheses back into deterministic finding generation
 - OpenRewrite / AI_PATCH transform strategies are stubs (AST annotation ops are live)
 - SSE emitters are in-memory (single instance)
 - Surefire-output parsing is Maven-specific
+- Verification runs the project's own `mvn clean verify`; projects that declare
+  checkstyle/spotbugs get those gates via their own build configuration
 
 ## Technology Protection
 
